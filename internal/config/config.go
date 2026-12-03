@@ -47,6 +47,8 @@ const (
 	SourceAWSWhatsNew = "aws-whats-new"
 	// SourceAWSBlogs is AWS blog posts. Like announcements, they don't become items.
 	SourceAWSBlogs = "aws-blogs"
+	// SourceAboutAmazon is AWS news stories from About Amazon, stored as posts.
+	SourceAboutAmazon = "aboutamazon-news"
 )
 
 // Source defaults.
@@ -65,6 +67,10 @@ const (
 	DefaultBlogsName = "aws-blogs"
 	// DefaultBlogsURL is whatsnew.BlogsURL.
 	DefaultBlogsURL = "https://aws.amazon.com/api/dirs/items/search?item.directoryId=blog-posts&sort_by=item.additionalFields.createdDate&sort_order=desc&item.locale=en_US"
+
+	DefaultAboutAmazonName = "aboutamazon-news"
+	// DefaultAboutAmazonURL is aboutamazon.FeedURL.
+	DefaultAboutAmazonURL = "https://www.aboutamazon.com/rss/feed.rss?category=aws"
 )
 
 // Source produces items. Every setting except type has a default; a config with no source blocks gets one
@@ -89,7 +95,7 @@ type Source struct {
 	// ExcludeServices drops items for these modules.
 	ExcludeServices []string `hcl:"exclude_services,optional"`
 
-	// URL is an aws-whats-new or aws-blogs source's directory search URL.
+	// URL is an aws-whats-new or aws-blogs source's directory search URL, or an aboutamazon-news source's RSS feed.
 	URL string `hcl:"url,optional"`
 }
 
@@ -109,11 +115,15 @@ func (s *Source) ModelsPath(stateDir string) string {
 func (s *Source) setDefaults() error {
 	switch s.Type {
 	case SourceAWSSDKGoV2:
-	case SourceAWSWhatsNew, SourceAWSBlogs:
+	case SourceAWSWhatsNew, SourceAWSBlogs, SourceAboutAmazon:
 		if s.URL == "" {
-			s.URL = DefaultWhatsNewURL
-			if s.Type == SourceAWSBlogs {
+			switch s.Type {
+			case SourceAWSBlogs:
 				s.URL = DefaultBlogsURL
+			case SourceAboutAmazon:
+				s.URL = DefaultAboutAmazonURL
+			default:
+				s.URL = DefaultWhatsNewURL
 			}
 		}
 		if s.Start == "" {
@@ -124,7 +134,8 @@ func (s *Source) setDefaults() error {
 		}
 		return nil
 	default:
-		return fmt.Errorf("source %q: unknown type %q (supported: %q, %q, %q)", s.Name, s.Type, SourceAWSSDKGoV2, SourceAWSWhatsNew, SourceAWSBlogs)
+		return fmt.Errorf("source %q: unknown type %q (supported: %q, %q, %q, %q)", s.Name, s.Type, SourceAWSSDKGoV2, SourceAWSWhatsNew, SourceAWSBlogs,
+			SourceAboutAmazon)
 	}
 	if s.ReleasesRepo == "" {
 		s.ReleasesRepo = DefaultReleasesRepo
@@ -285,7 +296,7 @@ func Load(path string) (*Config, error) {
 	}
 	if len(cfg.Sources) == 0 {
 		cfg.Sources = []Source{{Name: DefaultSourceName, Type: SourceAWSSDKGoV2}, {Name: DefaultWhatsNewName, Type: SourceAWSWhatsNew},
-			{Name: DefaultBlogsName, Type: SourceAWSBlogs}}
+			{Name: DefaultBlogsName, Type: SourceAWSBlogs}, {Name: DefaultAboutAmazonName, Type: SourceAboutAmazon}}
 	}
 	seenSources := map[string]bool{}
 	for i := range cfg.Sources {

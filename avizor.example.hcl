@@ -41,9 +41,9 @@ target "tfaws" {
 # ~/.local/share/avizor). --state-dir overrides it.
 # state_dir = "~/.local/share/avizor"
 
-# Sources feed `avizor pull`. With no source blocks, Avizor uses one aws-sdk-go-v2 source, one aws-whats-new source, and
-# one aws-blogs source with these defaults, so these blocks are only needed to change them. Configuring any source
-# replaces all three defaults.
+# Sources feed `avizor pull`. With no source blocks, Avizor uses one aws-sdk-go-v2 source, one aws-whats-new source, one
+# aws-blogs source, and one aboutamazon-news source with these defaults, so these blocks are only needed to change them.
+# Configuring any source replaces all four defaults.
 source "aws-sdk-go-v2" {
   type = "aws-sdk-go-v2"
 
@@ -85,5 +85,17 @@ source "aws-blogs" {
   # url = "https://aws.amazon.com/api/dirs/items/search?item.directoryId=blog-posts&sort_by=item.additionalFields.createdDate&sort_order=desc&item.locale=en_US"
 
   # Where the first pull starts. Later pulls start a week before the last one.
+  # start = "30d"
+}
+
+# About Amazon AWS news stories, stored as posts. With no source blocks, Avizor adds this one too.
+source "aboutamazon-news" {
+  type = "aboutamazon-news"
+
+  # The RSS feed, which holds the newest 10 stories. The sitemap and story metadata are read from the same host.
+  # url = "https://www.aboutamazon.com/rss/feed.rss?category=aws"
+
+  # Where the first pull starts. Later pulls start a week before the last one. When the feed doesn't reach back that
+  # far, the pull reads the sitemap.
   # start = "30d"
 }

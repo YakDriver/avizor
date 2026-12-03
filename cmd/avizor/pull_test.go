@@ -105,6 +105,39 @@ func TestPullBlogs(t *testing.T) {
 	}
 }
 
+func TestPullAboutAmazon(t *testing.T) {
+	t.Parallel()
+
+	posted := time.Now().UTC().Add(-48 * time.Hour).Format(time.RFC1123Z)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`<rss><channel><item><title>AWS Context is GA</title>
+<link>https://www.aboutamazon.com/news/aws/aws-context?utm_source=rss</link><guid>https://www.aboutamazon.com/news/aws/aws-context</guid>
+<description>Shared knowledge.</description><pubDate>` + posted + `</pubDate></item>
+<item><title>Old</title><guid>https://www.aboutamazon.com/news/aws/old</guid><pubDate>Mon, 01 Jun 2026 09:00:00 +0000</pubDate></item>
+</channel></rss>`))
+	}))
+	defer srv.Close()
+
+	ctx := context.Background()
+	st, err := items.Open(filepath.Join(t.TempDir(), "items.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	src := &config.Source{Name: "news", Type: config.SourceAboutAmazon, URL: srv.URL + "/rss/feed.rss", Start: "30d"}
+	res, err := pullDirectory(ctx, src, st, time.Time{}, nil)
+	if err != nil || res.Posts == nil || *res.Posts != 1 || res.Announcements != nil {
+		t.Fatalf("pull = %+v, %v", res, err)
+	}
+	p, err := st.Post(ctx, "https://www.aboutamazon.com/news/aws/aws-context")
+	if err != nil || p == nil || p.Title != "AWS Context is GA" || p.Excerpt != "Shared knowledge." {
+		t.Errorf("post = %+v, %v", p, err)
+	}
+	if cp, _ := st.Meta(ctx, "checkpoint:news"); cp == "" {
+		t.Error("no checkpoint")
+	}
+}
+
 func TestBlogPostLookup(t *testing.T) {
 	t.Parallel()
 

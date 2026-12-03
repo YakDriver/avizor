@@ -15,6 +15,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/YakDriver/avizor/internal/aboutamazon"
 	"github.com/YakDriver/avizor/internal/awssdk"
 	"github.com/YakDriver/avizor/internal/config"
 	"github.com/YakDriver/avizor/internal/enrich"
@@ -84,7 +85,7 @@ func cmdPull(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	for _, src := range srcs {
 		var res any
 		switch src.Type {
-		case config.SourceAWSWhatsNew, config.SourceAWSBlogs:
+		case config.SourceAWSWhatsNew, config.SourceAWSBlogs, config.SourceAboutAmazon:
 			res, err = pullDirectory(ctx, src, st, since, logf)
 		default:
 			res, err = pullSDK(ctx, src, dir, st, since, *noFetch, logf)
@@ -141,11 +142,11 @@ func pullSDK(ctx context.Context, src *config.Source, dir string, st *items.Stor
 	return res, err
 }
 
-// whatsNewResult is an aws-whats-new or aws-blogs pull's result.
+// whatsNewResult is an aws-whats-new, aws-blogs, or aboutamazon-news pull's result.
 type whatsNewResult struct {
 	Source string `json:"source"`
 	Since  string `json:"since"`
-	// Announcements is set for aws-whats-new, Posts for aws-blogs.
+	// Announcements is set for aws-whats-new, Posts for aws-blogs and aboutamazon-news.
 	Announcements *int   `json:"announcements,omitempty"`
 	Posts         *int   `json:"posts,omitempty"`
 	Duration      string `json:"duration"`
@@ -154,7 +155,7 @@ type whatsNewResult struct {
 // whatsNewOverlap is how far before the checkpoint a pull starts again, for posts published late or back-dated.
 const whatsNewOverlap = 7 * 24 * time.Hour
 
-// pullDirectory pulls an aws-whats-new or aws-blogs source from its checkpoint, or since.
+// pullDirectory pulls an aws-whats-new, aws-blogs, or aboutamazon-news source from its checkpoint, or since.
 func pullDirectory(ctx context.Context, src *config.Source, st *items.Store, since time.Time, logf func(string, ...any)) (*whatsNewResult, error) {
 	start := time.Now()
 	key := "checkpoint:" + src.Name
@@ -174,12 +175,19 @@ func pullDirectory(ctx context.Context, src *config.Source, st *items.Store, sin
 			return nil, err
 		}
 	}
-	c := &whatsnew.Client{URL: src.URL, HTTP: &http.Client{Timeout: time.Minute}, UserAgent: "avizor/" + version}
+	hc := &http.Client{Timeout: time.Minute}
+	ua := "avizor/" + version
 	var n int
 	var err error
-	if src.Type == config.SourceAWSBlogs {
+	switch src.Type {
+	case config.SourceAWSBlogs:
+		c := &whatsnew.Client{URL: src.URL, HTTP: hc, UserAgent: ua}
 		n, err = whatsnew.PullPosts(ctx, c, items.PostStore{Store: st, Source: src.Name}, since, logf)
-	} else {
+	case config.SourceAboutAmazon:
+		c := &aboutamazon.Client{FeedURL: src.URL, HTTP: hc, UserAgent: ua}
+		n, err = aboutamazon.Pull(ctx, c, items.PostStore{Store: st, Source: src.Name}, since, logf)
+	default:
+		c := &whatsnew.Client{URL: src.URL, HTTP: hc, UserAgent: ua}
 		n, err = whatsnew.Pull(ctx, c, items.AnnouncementStore{Store: st, Source: src.Name}, since, logf)
 	}
 	if err != nil {
@@ -191,7 +199,7 @@ func pullDirectory(ctx context.Context, src *config.Source, st *items.Store, sin
 		}
 	}
 	res := &whatsNewResult{Source: src.Name, Since: since.UTC().Format(time.RFC3339), Duration: time.Since(start).Round(time.Millisecond).String()}
-	if src.Type == config.SourceAWSBlogs {
+	if src.Type != config.SourceAWSWhatsNew {
 		res.Posts = &n
 	} else {
 		res.Announcements = &n

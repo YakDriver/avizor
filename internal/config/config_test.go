@@ -91,9 +91,11 @@ target "tfaws" {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cfg.Sources) != 3 || cfg.Sources[1].Name != DefaultWhatsNewName || cfg.Sources[1].Type != SourceAWSWhatsNew ||
+	if len(cfg.Sources) != 4 || cfg.Sources[1].Name != DefaultWhatsNewName || cfg.Sources[1].Type != SourceAWSWhatsNew ||
 		cfg.Sources[1].URL != DefaultWhatsNewURL || cfg.Sources[1].Start != DefaultStart ||
-		cfg.Sources[2].Name != DefaultBlogsName || cfg.Sources[2].Type != SourceAWSBlogs || cfg.Sources[2].URL != DefaultBlogsURL {
+		cfg.Sources[2].Name != DefaultBlogsName || cfg.Sources[2].Type != SourceAWSBlogs || cfg.Sources[2].URL != DefaultBlogsURL ||
+		cfg.Sources[3].Name != DefaultAboutAmazonName || cfg.Sources[3].Type != SourceAboutAmazon ||
+		cfg.Sources[3].URL != DefaultAboutAmazonURL || cfg.Sources[3].Start != DefaultStart {
 		t.Errorf("default sources = %+v", cfg.Sources)
 	}
 	s, err := cfg.Source(DefaultSourceName)

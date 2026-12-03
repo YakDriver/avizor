@@ -143,6 +143,18 @@ A year of posts (4,352 up to 2026-11-18) takes about 8 seconds to pull:
 avizor pull aws-blogs --since 365d
 ```
 
+### About Amazon news
+
+The `aboutamazon-news` source pulls [About Amazon AWS news](https://www.aboutamazon.com/news/aws) stories. AWS covers some of the bigger launches there, often with no AWS blog post. Stories are stored as posts, so `avizor posts`, `brief`, and `draft --blog` treat them like blog posts. Each has its title, URL, publish time, description, and the tag `aboutamazon#category#aws`. A story is significant only when it matches a What's New announcement, since many stories aren't launches.
+
+The [RSS feed](https://www.aboutamazon.com/rss/feed.rss?category=aws) holds only the newest 10 stories. When it doesn't reach back to the pull's start, the pull reads the sitemap and fetches the metadata of each story modified since then. During re:Invent 2026, the feed's 10 stories covered 22 hours. A year of stories (67 up to 2026-12-03) took 2 seconds to pull:
+
+```
+avizor pull aboutamazon-news --since 365d
+```
+
+Adding the 79 stories from 400 days to a copy of the 2026-12-03 state changes no `avizor eval` result.
+
 ## Inspect
 
 `avizor inspect` shows an item and relates it to the target (`--no-enrich` skips that):
