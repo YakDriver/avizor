@@ -77,8 +77,10 @@ type Result struct {
 	AnnouncementsMatched bool     `json:"announcements_matched"`
 	// CodeSearched is true when the model loaded and the code search ran without error, so work with no UsedBy is
 	// known not to touch the target's code. It's false when either was skipped or failed.
-	CodeSearched bool     `json:"code_searched"`
-	Warnings     []string `json:"warnings,omitempty"`
+	CodeSearched bool `json:"code_searched"`
+	// Limits are the hardcoded value validators in the files that use a new enum value's SDK type.
+	Limits   []Limit  `json:"limits,omitempty"`
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 // ServiceMatch is the provider service package for the item's module. It's evidence from names_data.hcl.
@@ -149,6 +151,9 @@ type Work struct {
 	EnumUses []EnumUse `json:"enum_uses,omitempty"`
 	// EnumSearched is set when the package was searched for EnumUses, so none means unused.
 	EnumSearched bool `json:"enum_searched,omitempty"`
+	// EnumAccepted is, for new enum values the provider validates with the SDK type, whether it accepts them now
+	// (EnumAcceptedNow) or only once it requires the item's SDK version (EnumAcceptedAfterBump).
+	EnumAccepted string `json:"enum_accepted,omitempty"`
 }
 
 // Enricher enriches items for one target.
@@ -225,6 +230,9 @@ func (e *Enricher) Enrich(ctx context.Context, it *awssdk.Item) *Result {
 		}
 		if err := e.enumUses(ctx, res.Service.Package, it.Service.ModulePath, res.Work); err != nil {
 			warnf("enum search: %v", err)
+		} else {
+			res.Limits = e.schemaFacts(res.Work)
+			enumAcceptance(res.Work, res.Availability)
 		}
 	}
 	return res

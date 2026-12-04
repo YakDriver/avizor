@@ -240,12 +240,13 @@ func New(it *awssdk.Item, en *enrich.Result, rec *reconcile.Result, opts Options
 		}
 	}
 	data.Changes, data.ChangeNotes, targets, names = sc.lines, sc.notes, sc.targets, sc.names
+
 	for _, in := range sc.leftOut {
 		if !slices.Contains(d.Inferred, in) {
 			d.Inferred = append(d.Inferred, in)
 		}
 	}
-	d.Title, d.Labels = titleAndLabels(it, en, data.Headline, opts, targets, names, infer)
+	d.Title, d.Labels = titleAndLabels(it, en, data.Headline, opts, targets, names, sc.values, infer)
 	if p := opts.Partial; p != nil {
 		for _, c := range p.Covering {
 			if c.Number != 0 && !slices.Contains(data.Relates, c.Number) {
@@ -342,7 +343,10 @@ func notes(it *awssdk.Item) []string {
 
 // titleAndLabels infers the title and labels from the work.
 // targets are the existing resources that changes are in, and names the changes' Terraform names.
-func titleAndLabels(it *awssdk.Item, en *enrich.Result, headline string, opts Options, targets, names []string, infer func(field, value, basis string)) (string, []string) {
+//
+// values are set when the only work is new enum values used by names in the one resource targets: the title says the
+// resource supports them.
+func titleAndLabels(it *awssdk.Item, en *enrich.Result, headline string, opts Options, targets, names, values []string, infer func(field, value, basis string)) (string, []string) {
 	labels := []string{"enhancement"}
 	addLabel := func(l, basis string) {
 		if !slices.Contains(labels, l) {
@@ -410,6 +414,10 @@ func titleAndLabels(it *awssdk.Item, en *enrich.Result, headline string, opts Op
 		infer("title", title, "one new data source inferred from new read-only operations")
 		infer("terraform_name", newDataSources[0], "provider prefix, service package, and the new operations' noun in snake case")
 		return title, labels
+	case len(values) > 0 && len(targets) == 1 && len(names) > 0:
+		title := fmt.Sprintf("r/`%s`: Support %s %s", targets[0], addNames(names), valuesTitle(values))
+		infer("title", title, "only new enum values, used by "+addNames(names)+" in "+targets[0])
+		return title, labels
 	case len(newTypes) == 0 && len(newDataSources) == 0 && len(names) > 0 && (len(targets) == 1 || twoResources(targets) && en.Announcement == nil):
 		var heads []string
 		for _, t := range targets {
@@ -442,6 +450,14 @@ func titleAndLabels(it *awssdk.Item, en *enrich.Result, headline string, opts Op
 // announcement's headline says what the launch is.
 func twoResources(targets []string) bool {
 	return len(targets) == 2 && !slices.ContainsFunc(targets, func(t string) bool { return strings.HasSuffix(t, dataSourceMark) })
+}
+
+// valuesTitle is "value `A`", "values `A` and `B`", or "values `A`, `B`, and 2 more".
+func valuesTitle(values []string) string {
+	if len(slices.Compact(slices.Sorted(slices.Values(values)))) == 1 {
+		return "value " + addNames(values)
+	}
+	return "values " + addNames(values)
 }
 
 // addNames is "`a`", "`a` and `b`", or "`a`, `b`, and 2 more", without repeats.

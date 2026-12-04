@@ -223,6 +223,10 @@ func init() {
 	}
 }
 
+// ordinals spell out numbered ordinals, since release notes say "3rd Generation" where announcements say "third".
+var ordinals = map[string]string{"1st": "first", "2nd": "second", "3rd": "third", "4th": "fourth", "5th": "fifth",
+	"6th": "sixth", "7th": "seventh", "8th": "eighth", "9th": "ninth", "10th": "tenth"}
+
 var tagRE = regexp.MustCompile(`<[^>]+>`)
 
 // Tokens splits text into lowercase words for matching, splitting camel case and dropping HTML tags and stopwords.
@@ -241,6 +245,9 @@ func Tokens(s string) []string {
 	for w := range strings.FieldsFuncSeq(strings.ToLower(b.String()), func(r rune) bool {
 		return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9')
 	}) {
+		if o, ok := ordinals[w]; ok {
+			w = o
+		}
 		if len(w) > 1 && !stopwords[w] {
 			out = append(out, w)
 		}

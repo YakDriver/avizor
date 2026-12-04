@@ -175,7 +175,8 @@ Adding the 79 stories from 400 days to a copy of the 2026-12-03 state changes no
   Create-only and the names are inferred; the rest is what the model says.
 - **Provider facts** for new members and enum values, from the code:
   - for a new nested argument or attribute, where its parent block is defined in each file that calls its operations: the Terraform path (`configuration.vpc_egress_configuration`), the schema kind (`ListNestedBlock`, `TypeList (MaxItems 1)`), the plugin library, and the nearest block on the path that forces replacement;
-  - for a new enum value, the package's uses of the SDK type, split into uses that validate with it (`enum.Validate[awstypes.RoutingStrategy]`, `fwtypes.StringEnum[...]`), which accept the new value without a code change, and other uses. Whether a new value matters is left to the reader; the state doesn't change.
+  - for a new enum value, the package's uses of the SDK type, each with the argument it's in, split into uses that validate with it (`enum.Validate[awstypes.RoutingStrategy]`, `fwtypes.StringEnum[...]`) and other uses. Validating with the SDK type accepts the new value only once the target requires the item's SDK version: until then it rejects it, as `aws_fsx_ontap_file_system` rejected `SINGLE_AZ_3` at fsx v1.74.6. Whether a new value matters is left to the reader; the state doesn't change.
+  - for new enum values, the hardcoded value limits in the files that use their types: `IntInSlice`, `IntBetween`, `StringInSlice`, and the framework's `Between`, `AtMost`, and `OneOf`, but not lengths or the SDK type's own values. A launch that adds values often raises limits the model doesn't show, as third-generation FSx for ONTAP raised throughput past the `IntInSlice` list's 6144. Over the 120 days to 2026-12-03, 69 items add only enum values. Of the 41 that are `gap` or `pending`, 17 have limits in those files, from 1 to 62.
 - **Announcement** (inferred): the matched post, with its score and the runner-up's.
 
 ## Brief
@@ -220,6 +221,8 @@ avizor queue --since 90d --service s3 --all --format text
 `--all` shows every state, and `--state gap,covered` picks some. An item counts as `no_code` only if the code search ran. With `--no-code`, nothing is hidden as `no_code` or shown as `partial`.
 
 For `partial`, a new argument counts as present when the files calling its operations use its likely Terraform name. `avizor inspect` shows where. It counts as tracked when a confident candidate's title names it, or its body does and the candidate isn't about another resource: its title names no Terraform type, or one registered in those files. A mention in a paragraph that puts it out of scope ("not part of this request", "separate change") doesn't count. On a copy of the 2026-11-23 state with item decisions removed, this makes 1 of 787 items over 120 days `partial` instead of `covered`: observabilityadmin 2026-08-03, whose telemetry rule `kms_key_arn` only a centralization rule PR names. When a confident issue cites the item's release commit, the item stays `covered`, since that issue tracks the whole launch.
+
+For an item whose only work is new enum values, the reason says whether an announcement matched, whether the provider validates with the SDK type, which accepts them once the target has the SDK version, and how many hardcoded limits the files have. A post makes such a change worth an issue, even when the bump is all it needs.
 
 A `gap` is a guess. Many need no provider work, and covering work can be in the related list, so check that list before drafting.
 
@@ -330,6 +333,7 @@ Guesses go in a reviewer section (text) or under `inferred` (JSON), each with it
   - ``New resources: `<a>` and `<b>` ``, or `` `<a>`, `<b>`, and 2 more ``, for several new resources and no new data source;
   - `New data source: ...`;
   - ``New ephemeral resource: `aws_<package>_<noun>` ``, or `New ephemeral resources: ...`, when there's no new resource;
+  - ``r/`<resource>`: Support `<argument>` values `<A>` and `<B>` ``, when the only work is new enum values whose uses are in one resource, from the arguments that validate with the type;
   - ``r/`<resource>`: Add `<argument>` ``, when the new arguments (or, with none, attributes) are in one resource, or ``r/`<a>`, r/`<b>`: Add ...`` for two resources and no announcement;
   - otherwise the announcement headline, or the first sentence of the notes, with a service prefix if it lacks one.
 - **Labels**: `enhancement` and the service label, plus `new-resource` for an inferred resource, `new-ephemeral-resource` for an ephemeral resource, and `new-service` for a new SDK module or a service the target doesn't implement. For such a service, the service label is a guess from the module name.
@@ -343,7 +347,7 @@ The reviewer section also lists warnings and possibly related issues and PRs:
 
 ## Evaluate
 
-`avizor eval` scores reconciliation and queue states against 207 cases labeled from provider history, blog post ranking against 51 more, blog post coverage against 116 posts, and significance and items against 112 of them. See [eval/README.md](eval/README.md).
+`avizor eval` scores reconciliation and queue states against 208 cases labeled from provider history, blog post ranking against 51 more, blog post coverage against 116 posts, and significance and items against 112 of them. See [eval/README.md](eval/README.md).
 
 ## Develop
 

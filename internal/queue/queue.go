@@ -203,8 +203,43 @@ func Classify(it *awssdk.Item, en *enrich.Result, rec *reconcile.Result, d *draf
 			e.Reason = "code not searched"
 		}
 	}
+	if r := enumReason(en); r != "" && (e.State == Gap || e.State == Pending) {
+		e.Reason += "; " + r
+	}
 	e.Evidence.State, e.Evidence.CodeSearched = e.State, en.CodeSearched
 	return e
+}
+
+// enumReason says, for an item whose only work is new enum values, whether an announcement matched and whether the
+// provider's checks with the SDK type accept the values once it has the SDK version, or "" for other items. That says
+// nothing about other work, such as hardcoded limits, which the reason counts. A post makes an enum value launch worth
+// an issue, even when only the SDK bump is needed.
+func enumReason(en *enrich.Result) string {
+	if len(en.Work) == 0 {
+		return ""
+	}
+	bumpOnly := true
+	for _, w := range en.Work {
+		if w.Kind != enrich.WorkNewEnumValue {
+			return ""
+		}
+		bumpOnly = bumpOnly && w.EnumAccepted != ""
+	}
+	var parts []string
+	if en.Announcement != nil {
+		parts = append(parts, "new enum values announced: "+en.Announcement.Announcement.Headline)
+	} else {
+		parts = append(parts, "new enum values, no announcement matched")
+	}
+	if bumpOnly {
+		parts = append(parts, "validated with the SDK type, which accepts them once the target has the SDK version")
+	} else {
+		parts = append(parts, "check how the provider validates them")
+	}
+	if len(en.Limits) > 0 {
+		parts = append(parts, fmt.Sprintf("%d hardcoded limits in the same files", len(en.Limits)))
+	}
+	return strings.Join(parts, "; ")
 }
 
 // uncovered lists a covered item's work that neither code nor a candidate accounts for:

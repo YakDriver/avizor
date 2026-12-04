@@ -352,15 +352,15 @@ func TestTitleTwoResources(t *testing.T) {
 	infer := func(string, string, string) {}
 	en := implemented("widget")
 	two := []string{"aws_widget_stack", "aws_widget_builder"}
-	if got, _ := titleAndLabels(item("widget", "Adds agents."), en, "", opts, two, []string{"agent_access"}, infer); got != "r/`aws_widget_stack`, r/`aws_widget_builder`: Add `agent_access`" {
+	if got, _ := titleAndLabels(item("widget", "Adds agents."), en, "", opts, two, []string{"agent_access"}, nil, infer); got != "r/`aws_widget_stack`, r/`aws_widget_builder`: Add `agent_access`" {
 		t.Errorf("title = %q", got)
 	}
-	if got, _ := titleAndLabels(item("widget", "Adds agents."), en, "Adds agents.", opts, []string{"aws_widget_stack", "aws_widget_stack" + dataSourceMark}, []string{"agent_access"}, infer); got != "Widget: Adds agents" {
+	if got, _ := titleAndLabels(item("widget", "Adds agents."), en, "Adds agents.", opts, []string{"aws_widget_stack", "aws_widget_stack" + dataSourceMark}, []string{"agent_access"}, nil, infer); got != "Widget: Adds agents" {
 		t.Errorf("with a data source: title = %q", got)
 	}
 	withAnn := implemented("widget")
 	withAnn.Announcement = &whatsnew.Match{}
-	if got, _ := titleAndLabels(item("widget", "Adds agents."), withAnn, "Widget now supports agents.", opts, two, []string{"agent_access"}, infer); got != "Widget now supports agents" {
+	if got, _ := titleAndLabels(item("widget", "Adds agents."), withAnn, "Widget now supports agents.", opts, two, []string{"agent_access"}, nil, infer); got != "Widget now supports agents" {
 		t.Errorf("with an announcement: title = %q", got)
 	}
 }
@@ -389,5 +389,79 @@ func TestEphemeralDraft(t *testing.T) {
 	}
 	if strings.Contains(d.Body, "No read operation") || strings.Contains(d.Body, "decide:") {
 		t.Errorf("ephemeral resource with a no-read note or decision:\n%s", d.Body)
+	}
+}
+
+// TestEnumSupportDraft checks that an item with only new enum values, used in one resource, is titled for the values,
+// says when the provider rejects them until the SDK bump, and notes the resource's hardcoded limits.
+func TestEnumSupportDraft(t *testing.T) {
+	t.Parallel()
+
+	checkout := t.TempDir()
+	dir := filepath.Join(checkout, "internal", "service", "widget")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "thing.go"), []byte("package widget\n\n// @SDKResource(\"aws_widget_thing\", name=\"Thing\")\nfunc resourceThing() {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	file := "internal/service/widget/thing.go"
+	en := implemented("widget", enrich.Work{Kind: enrich.WorkNewEnumValue, Subject: "DeploymentType", Values: []string{"SINGLE_AZ_3", "MULTI_AZ_3"},
+		EnumSearched: true, EnumAccepted: enrich.EnumAcceptedAfterBump, EnumUses: []enrich.EnumUse{
+			{File: file, Line: 8, Validated: true, Argument: "deployment_type"},
+			{File: file, Line: 30, Argument: "throughput_capacity"},
+		}})
+	en.Availability = &enrich.Availability{Status: enrich.Pending, ItemVersion: "v1.2.0", ProviderVersion: "v1.1.0"}
+	en.Limits = []enrich.Limit{{File: file, Line: 12, Argument: "throughput_capacity", Code: "validation.IntInSlice([]int{128, 6144})"}}
+	o := opts
+	o.Checkout = checkout
+	d, err := New(item("widget", "Adds third-generation things."), en, nil, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "r/`aws_widget_thing`: Support `deployment_type` values `SINGLE_AZ_3` and `MULTI_AZ_3`"; d.Title != want {
+		t.Errorf("title = %q, want %q (validated arguments only)", d.Title, want)
+	}
+	for _, want := range []string{
+		"It rejects the new values until the provider requires v1.2.0.",
+		"Hardcoded limits in `internal/service/widget/thing.go`, which the launch may raise: `throughput_capacity` (`validation.IntInSlice([]int{128, 6144})`).",
+	} {
+		if !strings.Contains(d.Body, want) {
+			t.Errorf("body lacks %q:\n%s", want, d.Body)
+		}
+	}
+}
+
+// TestEnumSupportOwners checks that the Support title is left out when the enum's schema uses span another resource
+// or a data source, even when only one of them validates with the type.
+func TestEnumSupportOwners(t *testing.T) {
+	t.Parallel()
+
+	checkout := t.TempDir()
+	dir := filepath.Join(checkout, "internal", "service", "widget")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for f, ann := range map[string]string{"thing.go": `// @SDKResource("aws_widget_thing", name="Thing")`, "gadget.go": `// @SDKResource("aws_widget_gadget", name="Gadget")`,
+		"thing_data_source.go": `// @SDKDataSource("aws_widget_thing", name="Thing")`} {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte("package widget\n\n"+ann+"\nfunc f() {}\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, other := range map[string]string{"resource": "gadget.go", "data source": "thing_data_source.go"} {
+		en := implemented("widget", enrich.Work{Kind: enrich.WorkNewEnumValue, Subject: "Mode", Values: []string{"FAST"}, EnumSearched: true,
+			EnumUses: []enrich.EnumUse{
+				{File: "internal/service/widget/thing.go", Line: 8, Validated: true, Argument: "mode"},
+				{File: "internal/service/widget/" + other, Line: 9, Argument: "mode"},
+			}})
+		o := opts
+		o.Checkout = checkout
+		d, err := New(item("widget", "Adds fast mode."), en, nil, o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(d.Title, "Support") {
+			t.Errorf("with another %s: title = %q, want the general title", name, d.Title)
+		}
 	}
 }

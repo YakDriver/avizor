@@ -9,6 +9,7 @@ import (
 	"github.com/YakDriver/avizor/internal/draft"
 	"github.com/YakDriver/avizor/internal/enrich"
 	"github.com/YakDriver/avizor/internal/reconcile"
+	"github.com/YakDriver/avizor/internal/whatsnew"
 )
 
 func TestClassify(t *testing.T) {
@@ -165,5 +166,30 @@ func TestUncoveredEphemeral(t *testing.T) {
 	}
 	if _, labels := Uncovered(it, en, rec, map[int]string{7: "Also add the aws_widget_bearer_token ephemeral resource."}); len(labels) != 0 {
 		t.Errorf("named: labels = %v", labels)
+	}
+}
+
+// TestEnumReason checks that an item with only new enum values says whether an announcement matched, whether the SDK
+// bump is enough, and how many hardcoded limits the files have.
+func TestEnumReason(t *testing.T) {
+	t.Parallel()
+
+	accepted := enrich.Work{Kind: enrich.WorkNewEnumValue, Subject: "Mode", EnumAccepted: enrich.EnumAcceptedAfterBump}
+	unvalidated := enrich.Work{Kind: enrich.WorkNewEnumValue, Subject: "Kind"}
+	ann := &whatsnew.Match{Announcement: whatsnew.Announcement{Headline: "Widget launches a new generation"}}
+	for name, tc := range map[string]struct {
+		en   enrich.Result
+		want string
+	}{
+		"announced": {enrich.Result{Work: []enrich.Work{accepted}, Announcement: ann, Limits: []enrich.Limit{{}, {}}},
+			"new enum values announced: Widget launches a new generation; validated with the SDK type, which accepts them once the target has the SDK version; 2 hardcoded limits in the same files"},
+		"unannounced": {enrich.Result{Work: []enrich.Work{accepted, unvalidated}},
+			"new enum values, no announcement matched; check how the provider validates them"},
+		"other work": {enrich.Result{Work: []enrich.Work{accepted, {Kind: enrich.WorkNewArgument}}}, ""},
+		"no work":    {enrich.Result{}, ""},
+	} {
+		if got := enumReason(&tc.en); got != tc.want {
+			t.Errorf("%s: enumReason = %q, want %q", name, got, tc.want)
+		}
 	}
 }

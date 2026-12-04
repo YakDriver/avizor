@@ -451,7 +451,7 @@ func writeEnrichmentText(w io.Writer, e *enrich.Result) error {
 	}
 	if len(e.Work) > 0 {
 		fmt.Fprintf(w, "\n  work (inferred)\n")
-		writeWorkText(w, e.Work)
+		writeWorkText(w, e.Work, e.Limits)
 	}
 	for _, warn := range e.Warnings {
 		fmt.Fprintf(w, "  warning: %s\n", warn)
@@ -680,7 +680,11 @@ func writeEnumUses(w io.Writer, wk enrich.Work) {
 		if _, ok := byFile[u.File]; !ok {
 			validated = append(validated, u.File)
 		}
-		byFile[u.File] = append(byFile[u.File], strconv.Itoa(u.Line))
+		ref := strconv.Itoa(u.Line)
+		if u.Argument != "" {
+			ref += " (" + u.Argument + ")"
+		}
+		byFile[u.File] = append(byFile[u.File], ref)
 	}
 	if len(validated) > 0 {
 		var parts []string
@@ -704,6 +708,21 @@ func writeEnumUses(w io.Writer, wk enrich.Work) {
 	}
 }
 
+// writeLimits prints the hardcoded value validators in the files that use new enum values' types.
+func writeLimits(w io.Writer, limits []enrich.Limit) {
+	if len(limits) == 0 {
+		return
+	}
+	fmt.Fprintf(w, "    hardcoded limits in the files using the new enum values (the values may need to change):\n")
+	for _, l := range limits {
+		arg := ""
+		if l.Argument != "" {
+			arg = l.Argument + ": "
+		}
+		fmt.Fprintf(w, "      %s:%d: %s%s\n", l.File, l.Line, arg, l.Code)
+	}
+}
+
 func byFileLines(m map[string][]string) []string {
 	var out []string
 	for _, ls := range m {
@@ -712,8 +731,10 @@ func byFileLines(m map[string][]string) []string {
 	return out
 }
 
-// writeWorkText prints work entries: kind, subject, and basis, then the spec, code use, and provider facts.
-func writeWorkText(w io.Writer, ws []enrich.Work) {
+// writeWorkText prints work entries: kind, subject, and basis, then the spec, code use, and provider facts, then the
+// hardcoded limits in the files that use new enum values' types.
+func writeWorkText(w io.Writer, ws []enrich.Work, limits []enrich.Limit) {
+	defer writeLimits(w, limits)
 	for _, wk := range ws {
 		fmt.Fprintf(w, "    %s: %s (%s)\n", wk.Kind, wk.Subject, wk.Basis)
 		if wk.Spec != nil {

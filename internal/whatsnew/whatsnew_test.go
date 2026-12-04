@@ -201,3 +201,11 @@ func TestAbsolute(t *testing.T) {
 		}
 	}
 }
+
+func TestTokensOrdinals(t *testing.T) {
+	t.Parallel()
+
+	if got, want := Tokens("Adds 3rd Generation file systems"), []string{"third", "generation", "file", "systems"}; !slices.Equal(got, want) {
+		t.Errorf("Tokens = %q, want %q", got, want)
+	}
+}
