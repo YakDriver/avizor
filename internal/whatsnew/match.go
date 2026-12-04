@@ -180,10 +180,14 @@ func (m *Matcher) Match(text, service string, published time.Time) *Match {
 		whole[s.i] = s.score
 	}
 	q := m.vector(slices.Concat(Tokens(text), Tokens(service), Tokens(service)))
-	var out []Match
+	type found struct {
+		m Match
+		i int
+	}
+	var out []found
 	matched := map[int]bool{}
 	for k, l := range lists {
-		if len(l) == 0 || matched[l[0].i] {
+		if len(l) == 0 {
 			continue
 		}
 		// rest are the other announcements no part picked, best first.
@@ -219,16 +223,19 @@ func (m *Matcher) Match(text, service string, published time.Time) *Match {
 			if k > 0 {
 				basis = fmt.Sprintf("text similarity %.2f to the sentence %q (next best %.2f), posted %+.1f days from the release", t.score, parts[k], next, t.days)
 			}
-			out = append(out, Match{Announcement: m.anns[t.i], Score: round(whole[t.i]), RunnerUp: round(next), Days: round(t.days), Basis: basis})
+			out = append(out, found{Match{Announcement: m.anns[t.i], Score: round(whole[t.i]), RunnerUp: round(next), Days: round(t.days), Basis: basis}, t.i})
 		}
 	}
 	if len(out) == 0 {
 		return nil
 	}
-	slices.SortStableFunc(out, func(a, b Match) int { return cmp.Compare(b.Score, a.Score) })
-	best := out[0]
-	if len(out) > 1 {
-		best.Also = out[1:]
+	// Sort by the unrounded score, then as score does: the earlier post, then the URL.
+	slices.SortFunc(out, func(a, b found) int {
+		return cmp.Or(cmp.Compare(whole[b.i], whole[a.i]), m.anns[a.i].PostedAt.Compare(m.anns[b.i].PostedAt), strings.Compare(m.anns[a.i].URL, m.anns[b.i].URL))
+	})
+	best := out[0].m
+	for _, f := range out[1:] {
+		best.Also = append(best.Also, f.m)
 	}
 	return &best
 }
@@ -241,25 +248,34 @@ func (m *Match) All() []Match {
 	return append([]Match{*m}, m.Also...)
 }
 
-// topic returns the part of the query's similarity to announcement i that comes from words other than the service's.
+// topic returns the part of the query's similarity to announcement i that comes from words other than the service's
+// (see serviceWord).
 func (m *Matcher) topic(q vector, i int, svc map[string]bool) float64 {
 	var s float64
 	for _, w := range slices.Sorted(maps.Keys(q)) {
-		if !svc[w] {
+		if !serviceWord(w, svc) {
 			s += q[w] * m.vecs[i][w]
 		}
 	}
 	return s
 }
 
-// mentions reports whether announcement i has a word of the service's name, or a word that starts one, or one
-// that starts with one, of 3 letters or more: "waf" for WAFV2, "inspector" for Inspector2.
+// mentions reports whether announcement i has a service word (see serviceWord).
 func (m *Matcher) mentions(i int, svc map[string]bool) bool {
 	for w := range m.vecs[i] {
-		for s := range svc {
-			if w == s || len(w) >= 3 && strings.HasPrefix(s, w) || len(s) >= 3 && strings.HasPrefix(w, s) {
-				return true
-			}
+		if serviceWord(w, svc) {
+			return true
+		}
+	}
+	return false
+}
+
+// serviceWord reports whether w is a word of the service's name, or starts one, or starts with one, of 3 letters or
+// more: "waf" for WAFV2, "inspector" for Inspector2.
+func serviceWord(w string, svc map[string]bool) bool {
+	for s := range svc {
+		if w == s || len(w) >= 3 && strings.HasPrefix(s, w) || len(s) >= 3 && strings.HasPrefix(w, s) {
+			return true
 		}
 	}
 	return false

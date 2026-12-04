@@ -242,6 +242,10 @@ func TestMatchSeveral(t *testing.T) {
 	if g := ids(m.Match("App clients store credentials externally and use metadata documents", "Cognito", rel)); !slices.Equal(g, []string{"creds", "docs"}) {
 		t.Errorf("one sentence with and matched %v", g)
 	}
+	// A sentence whose best post already matched can still bring in the other post of its pair.
+	if g := ids(m.Match("App clients store credentials externally. App clients store credentials externally and use metadata documents.", "Cognito", rel)); !slices.Equal(g, []string{"creds", "docs"}) {
+		t.Errorf("pair after a match matched %v", g)
+	}
 	// Without an "and", a close runner-up still blocks the match.
 	if got := m.Match("App clients store credentials externally using metadata documents", "Cognito", rel); got != nil {
 		t.Errorf("one feature matched %v", ids(got))
@@ -266,5 +270,11 @@ func TestMatchSeveral(t *testing.T) {
 	om.MinScore = 0.9
 	if got := om.Match("Glue Spark jobs can now upgrade to the latest version automatically.", "Glue", rel); got != nil {
 		t.Errorf("low score on another service's post matched %s (%.2f)", got.Announcement.ID, got.Score)
+	}
+	// Nor does a post that shares only a short form of the service's name: "waf" for WAFV2.
+	wm := NewMatcher(slices.Concat(filler, []Announcement{{ID: "waf", URL: "u-waf", Headline: "AWS WAF adds bot dashboards", PostedAt: rel}}))
+	wm.MinScore = 0.9
+	if got := wm.Match("WAF payouts with WAF.", "WAFV2", rel); got != nil {
+		t.Errorf("service alias alone matched %s (%.2f)", got.Announcement.ID, got.Score)
 	}
 }
