@@ -209,3 +209,84 @@ func TestTokensOrdinals(t *testing.T) {
 		t.Errorf("Tokens = %q, want %q", got, want)
 	}
 }
+
+func TestMatchSeveral(t *testing.T) {
+	t.Parallel()
+
+	rel := time.Date(2026, 11, 19, 19, 0, 0, 0, time.UTC)
+	filler := []Announcement{
+		{ID: "f1", URL: "u-f1", Headline: "Amazon S3 adds object annotations", PostedAt: rel},
+		{ID: "f2", URL: "u-f2", Headline: "Amazon EKS supports version rollback", PostedAt: rel},
+		{ID: "f3", URL: "u-f3", Headline: "AWS Lambda adds durable functions", PostedAt: rel},
+		{ID: "f4", URL: "u-f4", Headline: "Amazon RDS adds storage autoscaling", PostedAt: rel},
+	}
+	two := slices.Concat(filler, []Announcement{
+		{ID: "creds", URL: "u-creds", Headline: "Amazon Cognito app clients store credentials externally", PostedAt: rel},
+		{ID: "docs", URL: "u-docs", Headline: "Amazon Cognito app clients use metadata documents", PostedAt: rel},
+		{ID: "reg", URL: "u-reg", Headline: "Amazon Cognito app clients get dynamic registration", PostedAt: rel},
+	})
+	m := NewMatcher(two)
+	ids := func(got *Match) []string {
+		var out []string
+		for _, a := range got.All() {
+			out = append(out, a.Announcement.ID)
+		}
+		return out
+	}
+	// Notes about two features, a post for each: the whole notes score the two close (0.82 and 0.75), and each
+	// sentence picks its own.
+	if g := ids(m.Match("App clients store credentials externally. App clients use metadata documents.", "Cognito", rel)); !slices.Equal(g, []string{"creds", "docs"}) {
+		t.Errorf("two sentences matched %v", g)
+	}
+	// The runner-up is the best whole-notes score of a post that didn't match, the same for each match.
+	got := m.Match("App clients store credentials externally. App clients use metadata documents.", "Cognito", rel)
+	if got.RunnerUp == 0 || got.RunnerUp >= got.Also[0].Score || got.Also[0].RunnerUp != got.RunnerUp {
+		t.Errorf("runner-up = %.2f and %.2f, scores %.2f and %.2f", got.RunnerUp, got.Also[0].RunnerUp, got.Score, got.Also[0].Score)
+	}
+	// A post another sentence picks isn't a runner-up even when the whole notes score it too low to match: it's about
+	// another feature. Here both score under MinScore, and the best leads the rest on a low score.
+	high := NewMatcher(two)
+	high.MinScore = 0.9
+	if got := high.Match("App clients store credentials externally. App clients use metadata documents.", "Cognito", rel); got == nil || got.Announcement.ID != "creds" || len(got.Also) != 0 {
+		t.Errorf("low score beside another sentence's pick matched %v", ids(got))
+	}
+	// One sentence with "and": the two posts lead the rest together.
+	if g := ids(m.Match("App clients store credentials externally and use metadata documents", "Cognito", rel)); !slices.Equal(g, []string{"creds", "docs"}) {
+		t.Errorf("one sentence with and matched %v", g)
+	}
+	// A sentence whose best post already matched can still bring in the other post of its pair.
+	if g := ids(m.Match("App clients store credentials externally. App clients store credentials externally and use metadata documents.", "Cognito", rel)); !slices.Equal(g, []string{"creds", "docs"}) {
+		t.Errorf("pair after a match matched %v", g)
+	}
+	// Without an "and", a close runner-up still blocks the match.
+	if got := m.Match("App clients store credentials externally using metadata documents", "Cognito", rel); got != nil {
+		t.Errorf("one feature matched %v", ids(got))
+	}
+
+	// A short note scores low against the right post, but it leads by far. MinScore is raised so these scores are
+	// below it.
+	low := slices.Concat(filler, []Announcement{
+		{ID: "glue", URL: "u-glue", Headline: "AWS Glue announces automatic version upgrades for Apache Spark jobs",
+			Body: "Spark ETL pipelines move to the newest runtime after an analysis you approve, covering libraries and connectors.", PostedAt: rel},
+	})
+	lm := NewMatcher(low)
+	lm.MinScore = 0.9
+	if got := lm.Match("Glue Spark jobs can now upgrade to the latest version automatically.", "Glue", rel); got == nil || got.Announcement.ID != "glue" {
+		t.Errorf("low score with a wide lead = %+v", got)
+	}
+	// A post about the same change in another service doesn't match on a low score, though it leads by far.
+	other := slices.Concat(filler, []Announcement{
+		{ID: "athena", URL: "u-athena", Headline: "Amazon Athena Spark jobs upgrade to the latest version automatically", PostedAt: rel},
+	})
+	om := NewMatcher(other)
+	om.MinScore = 0.9
+	if got := om.Match("Glue Spark jobs can now upgrade to the latest version automatically.", "Glue", rel); got != nil {
+		t.Errorf("low score on another service's post matched %s (%.2f)", got.Announcement.ID, got.Score)
+	}
+	// Nor does a post that shares only a short form of the service's name: "waf" for WAFV2.
+	wm := NewMatcher(slices.Concat(filler, []Announcement{{ID: "waf", URL: "u-waf", Headline: "AWS WAF adds bot dashboards", PostedAt: rel}}))
+	wm.MinScore = 0.9
+	if got := wm.Match("WAF payouts with WAF.", "WAFV2", rel); got != nil {
+		t.Errorf("service alias alone matched %s (%.2f)", got.Announcement.ID, got.Score)
+	}
+}

@@ -128,7 +128,11 @@ A year of releases takes about 2.5 minutes to pull.
 
 ### Announcements
 
-The `aws-whats-new` source pulls [What's New](https://aws.amazon.com/about-aws/whats-new/) posts. Each pull starts a week before the previous one, to catch late posts. The posts aren't items. Avizor matches each item to the post that most likely announced it, by text similarity, within 3 days before and 7 days after the release. Region-expansion posts are left out, and the best post has to clearly beat the runner-up.
+The `aws-whats-new` source pulls [What's New](https://aws.amazon.com/about-aws/whats-new/) posts. Each pull starts a week before the previous one, to catch late posts. The posts aren't items. Avizor matches each item to the post that most likely announced it, by text similarity, within 3 days before and 7 days after the release. Region-expansion posts are left out.
+
+The best post has to score 0.4 and 1.3 times the runner-up, or 0.2 and twice the runner-up when it names the service and shares other words with the notes. Release notes about several features often have a post for each, so each sentence of the notes picks its best post too, and a post another sentence picks isn't a runner-up. When the notes have several sentences or an "and", two posts that together beat the rest both match. The best is the match, and the others are listed with it (`also` in JSON). A sentence's pick has to score 0.4 against the whole notes, since a short sentence weighs the service name more.
+
+On the 117 items from the 2026-11-13 to 2026-12-04 passes whose issues link a post in the window, a linked post is matched for 95, up from 79. Over the 120 days to 2026-12-04, 76 of 781 items get a match they didn't have, and no match changes. Reading them, 64 are right, 8 are wrong, and 4 are unclear. 7 of the 8 wrong ones score under 0.4, like Transfer Family's custom SFTP ports matched to its SFTP connector quota post. A match under 0.5 doesn't make issues citing the post confident candidates.
 
 A match is a guess ([measurements](docs/design/avizor.md#step-4-announcements)).
 
@@ -178,7 +182,7 @@ Adding the 79 stories from 400 days to a copy of the 2026-12-03 state changes no
   - for a new nested argument or attribute, where its parent block is defined in each file that calls its operations: the Terraform path (`configuration.vpc_egress_configuration`), the schema kind (`ListNestedBlock`, `TypeList (MaxItems 1)`), the plugin library, and the nearest block on the path that forces replacement;
   - for a new enum value, the package's uses of the SDK type, each with the argument it's in, split into uses that validate with it (`enum.Validate[awstypes.RoutingStrategy]`, `fwtypes.StringEnum[...]`) and other uses. Validating with the SDK type accepts the new value only once the target requires the item's SDK version: until then it rejects it, as `aws_fsx_ontap_file_system` rejected `SINGLE_AZ_3` at fsx v1.74.6. Whether a new value matters is left to the reader; the state doesn't change.
   - for new enum values, the hardcoded value limits in the files that use their types: `IntInSlice`, `IntBetween`, `StringInSlice`, and the framework's `Between`, `AtMost`, and `OneOf`, but not lengths or the SDK type's own values. A launch that adds values often raises limits the model doesn't show, as third-generation FSx for ONTAP raised throughput past the `IntInSlice` list's 6144. Over the 120 days to 2026-12-03, 69 items add only enum values. Of the 41 that are `gap` or `pending`, 17 have limits in those files, from 1 to 62.
-- **Announcement** (inferred): the matched post, with its score and the runner-up's.
+- **Announcement** (inferred): the matched post, with its score and the runner-up's, and any other posts that match.
 
 ## Brief
 

@@ -56,6 +56,12 @@ type BlogSource interface {
 	BlogPosts(ctx context.Context, id string) ([]Returned, error)
 }
 
+// AnnouncementSource returns the announcements matched to an item, as refs (URLs) with headlines: the match first,
+// then its others. Cases with announcements need one.
+type AnnouncementSource interface {
+	MatchedAnnouncements(ctx context.Context, id string) ([]Returned, error)
+}
+
 // Runner evaluates cases with a reconciler. Each case runs on a copy of Base with AsOf and NoCode set from the case.
 type Runner struct {
 	Base *reconcile.Reconciler
@@ -320,6 +326,19 @@ func (r *Runner) runCase(ctx context.Context, cs *Case) CaseResult {
 		return cr
 	}
 
+	if len(cs.Announcements) > 0 {
+		as, ok := r.Items.(AnnouncementSource)
+		if !ok {
+			return fail(errors.New("no announcement source: cases with announcements need one"))
+		}
+		got, err := as.MatchedAnnouncements(ctx, cs.Item)
+		if err != nil {
+			return fail(err)
+		}
+		scoreAnnouncements(cs, got, &cr)
+		return cr
+	}
+
 	var res *reconcile.Result
 	var err error
 	if cs.Post != "" {
@@ -518,6 +537,41 @@ func scorePost(cs *Case, got PostState, cr *CaseResult) {
 			cr.Failures = append(cr.Failures, "no expected item listed")
 		}
 	}
+	cr.Pass = len(cr.Failures) == 0
+}
+
+// scoreAnnouncements scores an announcement case: it passes when any expected announcement is matched. Hit[1] is
+// set when the match itself is expected.
+func scoreAnnouncements(cs *Case, got []Returned, cr *CaseResult) {
+	ranks := map[string]int{}
+	for i, a := range got {
+		if u := strings.TrimSuffix(a.Ref, "/"); ranks[u] == 0 {
+			ranks[u] = i + 1
+		}
+		cr.Top = append(cr.Top, Returned{Rank: i + 1, Ref: a.Ref, Title: a.Title})
+	}
+	best := 0
+	for _, u := range cs.Announcements {
+		er := ExpectResult{Ref: u}
+		if rank, ok := ranks[strings.TrimSuffix(u, "/")]; ok {
+			er.Found, er.Rank = true, rank
+			if best == 0 || rank < best {
+				best = rank
+			}
+		}
+		cr.Expected = append(cr.Expected, er)
+	}
+	cr.Hit = map[int]bool{}
+	for _, k := range Ks {
+		cr.Hit[k] = best > 0 && best <= k
+	}
+	switch {
+	case len(got) == 0:
+		cr.Failures = append(cr.Failures, "no announcement matched")
+	case best == 0:
+		cr.Failures = append(cr.Failures, fmt.Sprintf("matched %d announcement(s), none expected", len(got)))
+	}
+	cr.Confident = []Judged{}
 	cr.Pass = len(cr.Failures) == 0
 }
 

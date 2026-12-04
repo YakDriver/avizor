@@ -11104,3 +11104,1083 @@ case "decision-post-no-work-zero-copy-access-to-apache-iceberg-table" {
   note      = "partner, Marketplace, or customer offering; no provider resource"
   work      = false
 }
+
+# --- item-announcement: the What's New posts that issues filed or found for an item link (#27). Items decided created
+# or duplicate from 2026-11-13 to 2026-12-04, whose issues link a post that was pulled and posted within the match
+# window (3 days before the release to 7 days after). 14 are left out: 10 link a post outside the window, usually an
+# earlier launch for context, 1 links a post that wasn't pulled, and 3 items aren't pulled. Any linked post is right.
+# Three matches the issues don't link, but that announce another feature of the notes, were added after reading them.
+
+case "item-ann-acm-2026-08-13" {
+  item          = "aws-sdk-go-v2/acm/release-2026-08-13"
+  kind          = "item-announcement"
+  note          = "linked from #51316, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/08/AWS-Certificate-Manager-Email-DNS-Switch",
+  ]
+}
+
+case "item-ann-acm-2026-11-29" {
+  item          = "aws-sdk-go-v2/acm/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51415, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-certificate-manager-essentials-pro-plans",
+  ]
+}
+
+case "item-ann-acmpca-2026-12-01-2" {
+  item          = "aws-sdk-go-v2/acmpca/release-2026-12-01.2"
+  kind          = "item-announcement"
+  note          = "linked from #51524, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/private-ca-service-affiliated-mode",
+  ]
+}
+
+case "item-ann-agentregistry-2026-11-20" {
+  item          = "aws-sdk-go-v2/agentregistry/release-2026-11-20"
+  kind          = "item-announcement"
+  note          = "linked from #51205, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/agent-registry-webbotauth-support",
+  ]
+}
+
+case "item-ann-agentregistrycontrol-2026-11-20" {
+  item          = "aws-sdk-go-v2/agentregistrycontrol/release-2026-11-20"
+  kind          = "item-announcement"
+  note          = "linked from #51193, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/agent-registry-webbotauth-support",
+  ]
+}
+
+case "item-ann-agentregistrycontrol-2026-12-01-2" {
+  item          = "aws-sdk-go-v2/agentregistrycontrol/release-2026-12-01.2"
+  kind          = "item-announcement"
+  note          = "linked from #51523, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-agent-registry-fleet-view-governance",
+  ]
+}
+
+case "item-ann-amplifygen3-2026-12-01" {
+  item          = "aws-sdk-go-v2/amplifygen3/release-2026-12-01"
+  kind          = "item-announcement"
+  note          = "linked from #51484, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/reintroducing-aws-amplify-for-web-apps",
+  ]
+}
+
+case "item-ann-appstream-2026-11-13" {
+  item          = "aws-sdk-go-v2/appstream/release-2026-11-13"
+  kind          = "item-announcement"
+  note          = "linked from #51132, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/06/amazon-workspaces-ai",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-workspaces-AI-agents-connect-govern",
+  ]
+}
+
+case "item-ann-appstream-2026-11-17" {
+  item          = "aws-sdk-go-v2/appstream/release-2026-11-17"
+  kind          = "item-announcement"
+  note          = "linked from #51179, decided duplicate"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-workspaces-applications-smart-card-redirection",
+  ]
+}
+
+case "item-ann-appstream-2026-11-19" {
+  item          = "aws-sdk-go-v2/appstream/release-2026-11-19"
+  kind          = "item-announcement"
+  note          = "linked from #51169, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-workspaces-applications-webauthn-redirection",
+  ]
+}
+
+case "item-ann-assurance-2026-12-01-2" {
+  item          = "aws-sdk-go-v2/assurance/release-2026-12-01.2"
+  kind          = "item-announcement"
+  note          = "linked from #51534, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-assurance-ga",
+  ]
+}
+
+case "item-ann-athena-2026-11-06" {
+  item          = "aws-sdk-go-v2/athena/release-2026-11-06"
+  kind          = "item-announcement"
+  note          = "linked from #50887, decided duplicate"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/athena-system-tables",
+  ]
+}
+
+case "item-ann-autoscaling-2026-10-21" {
+  item          = "aws-sdk-go-v2/autoscaling/release-2026-10-21"
+  kind          = "item-announcement"
+  note          = "linked from #50996, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/ec2-auto-scaling-launch-before-terminate",
+  ]
+}
+
+case "item-ann-backup-2026-11-20" {
+  item          = "aws-sdk-go-v2/backup/release-2026-11-20"
+  kind          = "item-announcement"
+  note          = "linked from #51204, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-backup-incremental-backups-dynamodb",
+  ]
+}
+
+case "item-ann-backup-2026-11-29" {
+  item          = "aws-sdk-go-v2/backup/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51417, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-backup-on-premises-self-managed-workloads",
+  ]
+}
+
+case "item-ann-backupexternal-2026-11-29" {
+  item          = "aws-sdk-go-v2/backupexternal/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51416, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-backup-on-premises-self-managed-workloads",
+  ]
+}
+
+case "item-ann-bedrock-2025-12-03" {
+  item          = "aws-sdk-go-v2/bedrock/release-2025-12-03"
+  kind          = "item-announcement"
+  note          = "linked from #51333, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2025/12/bedrock-reinforcement-fine-tuning-66-base-models",
+  ]
+}
+
+case "item-ann-bedrock-2026-10-20" {
+  item          = "aws-sdk-go-v2/bedrock/release-2026-10-20"
+  kind          = "item-announcement"
+  note          = "linked from #51034, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/bedrock-guardrails-grounding-standard",
+  ]
+}
+
+case "item-ann-bedrockagent-2026-12-01" {
+  item          = "aws-sdk-go-v2/bedrockagent/release-2026-12-01"
+  kind          = "item-announcement"
+  note          = "linked from #51482, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-simplifies-tip-iam-analytics-and-storage",
+  ]
+}
+
+case "item-ann-bedrockagentcorecontrol-2026-10-22" {
+  item          = "aws-sdk-go-v2/bedrockagentcorecontrol/release-2026-10-22"
+  kind          = "item-announcement"
+  note          = "linked from #50998, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/agentcore-gateway-invokemodel-fallback",
+  ]
+}
+
+case "item-ann-bedrockagentcorecontrol-2026-11-10" {
+  item          = "aws-sdk-go-v2/bedrockagentcorecontrol/release-2026-11-10"
+  kind          = "item-announcement"
+  note          = "linked from #51142, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/new-agentcore-runtime-default",
+  ]
+}
+
+case "item-ann-bedrockagentcorecontrol-2026-11-30" {
+  item          = "aws-sdk-go-v2/bedrockagentcorecontrol/release-2026-11-30"
+  kind          = "item-announcement"
+  note          = "linked from #51424, decided created; the match is right for another feature of the notes, judged 2026-12-04"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/agentcore-runtime-x86-support",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/agentcore-payments-agentic-e-commerce",
+  ]
+}
+
+case "item-ann-bedrockagentcorecontrol-2026-12-01-2" {
+  item          = "aws-sdk-go-v2/bedrockagentcorecontrol/release-2026-12-01.2"
+  kind          = "item-announcement"
+  note          = "linked from #51519, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/agentcore-policy-3-p-guardrails",
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity",
+  ]
+}
+
+case "item-ann-budgets-2026-12-01-2" {
+  item          = "aws-sdk-go-v2/budgets/release-2026-12-01.2"
+  kind          = "item-announcement"
+  note          = "linked from #51527, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/ai-cost-governance",
+  ]
+}
+
+case "item-ann-cleanrooms-2026-10-20" {
+  item          = "aws-sdk-go-v2/cleanrooms/release-2026-10-20"
+  kind          = "item-announcement"
+  note          = "linked from #51037, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/aws-clean-rooms-supports-databricks",
+  ]
+}
+
+case "item-ann-cloudextensions-2026-11-29" {
+  item          = "aws-sdk-go-v2/cloudextensions/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51425, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/systems-manager-cloud-extensions-ga",
+  ]
+}
+
+case "item-ann-cloudfront-2026-11-19" {
+  item          = "aws-sdk-go-v2/cloudfront/release-2026-11-19"
+  kind          = "item-announcement"
+  note          = "linked from #51160, decided duplicate"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/cloudfront-domain-moves-distribution-tenants",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/cloudfront-ip-based-routing-connection-logging",
+  ]
+}
+
+case "item-ann-cloudwatch-2026-11-27" {
+  item          = "aws-sdk-go-v2/cloudwatch/release-2026-11-27"
+  kind          = "item-announcement"
+  note          = "linked from #51428, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-cloudwatch-opentelemetry-enrichment",
+  ]
+}
+
+case "item-ann-cognitoidentityprovider-2026-11-13" {
+  item          = "aws-sdk-go-v2/cognitoidentityprovider/release-2026-11-13"
+  kind          = "item-announcement"
+  note          = "linked from #51166, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/cognito-dynamic-client-registration",
+  ]
+}
+
+case "item-ann-cognitoidentityprovider-2026-11-19" {
+  item          = "aws-sdk-go-v2/cognitoidentityprovider/release-2026-11-19"
+  kind          = "item-announcement"
+  note          = "linked from #51167, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/cognito-client-id-metadata-documents",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/cognito-secrets-manager-integration",
+  ]
+}
+
+case "item-ann-configservice-2026-11-17" {
+  item          = "aws-sdk-go-v2/configservice/release-2026-11-17"
+  kind          = "item-announcement"
+  note          = "linked from #51116, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-config-managed-conformance-packs",
+  ]
+}
+
+case "item-ann-connecthealth-2026-03-05" {
+  item          = "aws-sdk-go-v2/connecthealth/release-2026-03-05"
+  kind          = "item-announcement"
+  note          = "linked from #51337, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/03/amazon-connect-health-agentic-ai-healthcare",
+  ]
+}
+
+case "item-ann-context-2026-12-01-2" {
+  item          = "aws-sdk-go-v2/context/release-2026-12-01.2"
+  kind          = "item-announcement"
+  note          = "linked from #51535, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-context-is-now-generally-available",
+  ]
+}
+
+case "item-ann-continuum-2026-12-01-2" {
+  item          = "aws-sdk-go-v2/continuum/release-2026-12-01.2"
+  kind          = "item-announcement"
+  note          = "linked from #51531, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/continuum-software-supply-chain-preview",
+  ]
+}
+
+case "item-ann-credentialbroker-2026-11-29" {
+  item          = "aws-sdk-go-v2/credentialbroker/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51437, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam-credential-broker-preview",
+  ]
+}
+
+case "item-ann-credentialbrokercontrol-2026-11-29" {
+  item          = "aws-sdk-go-v2/credentialbrokercontrol/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51434, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam-credential-broker-preview",
+  ]
+}
+
+case "item-ann-customerprofiles-2026-11-30" {
+  item          = "aws-sdk-go-v2/customerprofiles/release-2026-11-30"
+  kind          = "item-announcement"
+  note          = "linked from #51440, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/connect-predictive-intent-signals",
+  ]
+}
+
+case "item-ann-dlm-2026-12-01" {
+  item          = "aws-sdk-go-v2/dlm/release-2026-12-01"
+  kind          = "item-announcement"
+  note          = "linked from #51481, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes",
+  ]
+}
+
+case "item-ann-dsql-2026-11-16" {
+  item          = "aws-sdk-go-v2/dsql/release-2026-11-16"
+  kind          = "item-announcement"
+  note          = "linked from #51095, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aurora-dsql-statement-statistics",
+  ]
+}
+
+case "item-ann-dynamodb-2026-09-30" {
+  item          = "aws-sdk-go-v2/dynamodb/release-2026-09-30"
+  kind          = "item-announcement"
+  note          = "linked from #51172, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/amazon-dynamodb-introduces-filtered-export",
+  ]
+}
+
+case "item-ann-dynamodb-2026-10-20" {
+  item          = "aws-sdk-go-v2/dynamodb/release-2026-10-20"
+  kind          = "item-announcement"
+  note          = "linked from #50616, decided duplicate"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/dynamodb-global-tables-disassociate",
+  ]
+}
+
+case "item-ann-ec2-2025-11-21" {
+  item          = "aws-sdk-go-v2/ec2/release-2025-11-21"
+  kind          = "item-announcement"
+  note          = "linked from #51346, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2025/11/amazon-ec2-interruptible-capacity-reservations",
+  ]
+}
+
+case "item-ann-ec2-2026-09-28" {
+  item          = "aws-sdk-go-v2/ec2/release-2026-09-28"
+  kind          = "item-announcement"
+  note          = "linked from #51133, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/aws-client-vpn-device-posture",
+  ]
+}
+
+case "item-ann-ec2-2026-10-22" {
+  item          = "aws-sdk-go-v2/ec2/release-2026-10-22"
+  kind          = "item-announcement"
+  note          = "linked from #50613, decided duplicate"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/aws-transit-gateway-cloud-wan-1-1-nat",
+  ]
+}
+
+case "item-ann-ec2-2026-11-13" {
+  item          = "aws-sdk-go-v2/ec2/release-2026-11-13"
+  kind          = "item-announcement"
+  note          = "linked from #51099, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/networking-flexible-cost-allocation",
+  ]
+}
+
+case "item-ann-ec2-2026-11-16" {
+  item          = "aws-sdk-go-v2/ec2/release-2026-11-16"
+  kind          = "item-announcement"
+  note          = "linked from #51061, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-snapshots-associate-kms-keys",
+  ]
+}
+
+case "item-ann-ec2-2026-11-29" {
+  item          = "aws-sdk-go-v2/ec2/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51444, decided created; the match is right for another feature of the notes, judged 2026-12-04"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/announces-amazon-ec2-at-the-edge-preview",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-vpc-sse-connect-ga",
+  ]
+}
+
+case "item-ann-ec2-2026-12-01" {
+  item          = "aws-sdk-go-v2/ec2/release-2026-12-01"
+  kind          = "item-announcement"
+  note          = "linked from #51476, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-adaptive-volumes",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-trim-command-all-volume-types",
+  ]
+}
+
+case "item-ann-ecr-2026-11-30" {
+  item          = "aws-sdk-go-v2/ecr/release-2026-11-30"
+  kind          = "item-announcement"
+  note          = "linked from #51445, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-ecr-public-premium-content",
+  ]
+}
+
+case "item-ann-ecrpublic-2026-11-30" {
+  item          = "aws-sdk-go-v2/ecrpublic/release-2026-11-30"
+  kind          = "item-announcement"
+  note          = "linked from #51446, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-ecr-public-premium-content",
+  ]
+}
+
+case "item-ann-eks-2026-08-19" {
+  item          = "aws-sdk-go-v2/eks/release-2026-08-19"
+  kind          = "item-announcement"
+  note          = "linked from #51314, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/08/amazon-eks-certificate-authority-ca-rotation-automated-lifecycle-management",
+  ]
+}
+
+case "item-ann-eks-2026-12-01-2" {
+  item          = "aws-sdk-go-v2/eks/release-2026-12-01.2"
+  kind          = "item-announcement"
+  note          = "linked from #51518, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity",
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/eks-supports-iam-for-agents-preview",
+  ]
+}
+
+case "item-ann-elasticache-2026-11-17" {
+  item          = "aws-sdk-go-v2/elasticache/release-2026-11-17"
+  kind          = "item-announcement"
+  note          = "linked from #51117, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/dynamodb-caching-elasticache",
+  ]
+}
+
+case "item-ann-elasticloadbalancingv2-2026-11-19" {
+  item          = "aws-sdk-go-v2/elasticloadbalancingv2/release-2026-11-19"
+  kind          = "item-announcement"
+  note          = "linked from #51151, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/network-load-balancer-mtls",
+  ]
+}
+
+case "item-ann-elbproxy-2026-11-25" {
+  item          = "aws-sdk-go-v2/elbproxy/release-2026-11-25"
+  kind          = "item-announcement"
+  note          = "linked from #51447, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/elastic-load-balancing-for-envoy-generally-available",
+  ]
+}
+
+case "item-ann-elementalinference-2026-05-27" {
+  item          = "aws-sdk-go-v2/elementalinference/release-2026-05-27"
+  kind          = "item-announcement"
+  note          = "linked from #51323, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/05/elemental-inference-subtitles",
+  ]
+}
+
+case "item-ann-emr-2026-11-29" {
+  item          = "aws-sdk-go-v2/emr/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51450, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-emr-system-tables",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-expands-system-tables-20-services",
+  ]
+}
+
+case "item-ann-fsx-2026-11-23" {
+  item          = "aws-sdk-go-v2/fsx/release-2026-11-23"
+  kind          = "item-announcement"
+  note          = "linked from #51279, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-fsx-for-netapp-ontap-additional-resources",
+  ]
+}
+
+case "item-ann-gamelift-2026-03-04" {
+  item          = "aws-sdk-go-v2/gamelift/release-2026-03-04"
+  kind          = "item-announcement"
+  note          = "linked from #51334, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/03/amazon-gamelift-servers-ddos-protection",
+  ]
+}
+
+case "item-ann-gamelift-2026-11-10" {
+  item          = "aws-sdk-go-v2/gamelift/release-2026-11-10"
+  kind          = "item-announcement"
+  note          = "linked from #51176, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/gamelift-game-session-insights",
+  ]
+}
+
+case "item-ann-glue-2025-12-01" {
+  item          = "aws-sdk-go-v2/glue/release-2025-12-01"
+  kind          = "item-announcement"
+  note          = "linked from #51342, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2025/11/aws-glue-apache-iceberg-based-materialized-views",
+  ]
+}
+
+case "item-ann-glue-2026-11-05" {
+  item          = "aws-sdk-go-v2/glue/release-2026-11-05"
+  kind          = "item-announcement"
+  note          = "linked from #51140, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/glue-spark-auto-upgrades",
+  ]
+}
+
+case "item-ann-glue-2026-11-29" {
+  item          = "aws-sdk-go-v2/glue/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51439, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-glue-61-lower-costs-lineage-iceberg",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-glue-data-catalog-lineage",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-glue-data-catalog-third-party-catalog-integrations",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam-credential-broker-preview",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/sagemaker-ai-asset-cataloging",
+  ]
+}
+
+case "item-ann-iam-2026-08-12" {
+  item          = "aws-sdk-go-v2/iam/release-2026-08-12"
+  kind          = "item-announcement"
+  note          = "linked from #51321, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/08/aws-iam-role-manager",
+  ]
+}
+
+case "item-ann-iam-2026-12-01-2" {
+  item          = "aws-sdk-go-v2/iam/release-2026-12-01.2"
+  kind          = "item-announcement"
+  note          = "linked from #51512, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity",
+  ]
+}
+
+case "item-ann-inspector2-2026-11-20" {
+  item          = "aws-sdk-go-v2/inspector2/release-2026-11-20"
+  kind          = "item-announcement"
+  note          = "linked from #51454, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/inspector-runtime-reachability",
+  ]
+}
+
+case "item-ann-ivs-2026-04-22" {
+  item          = "aws-sdk-go-v2/ivs/release-2026-04-22"
+  kind          = "item-announcement"
+  note          = "linked from #51330, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/04/amazon-ivs-low-latency-streaming-server-side-ad-insertion",
+  ]
+}
+
+case "item-ann-kafka-2026-08-24" {
+  item          = "aws-sdk-go-v2/kafka/release-2026-08-24"
+  kind          = "item-announcement"
+  note          = "linked from #51174, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/08/amazon-msk-replicator-OAuth-support",
+  ]
+}
+
+case "item-ann-kafkaconnect-2026-10-22" {
+  item          = "aws-sdk-go-v2/kafkaconnect/release-2026-10-22"
+  kind          = "item-announcement"
+  note          = "linked from #51000, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/amazon-msk-connect-pause-resume",
+  ]
+}
+
+case "item-ann-kinesis-2026-11-17" {
+  item          = "aws-sdk-go-v2/kinesis/release-2026-11-17"
+  kind          = "item-announcement"
+  note          = "linked from #51120, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/kinesis-data-streams-queues",
+  ]
+}
+
+case "item-ann-kinesisvideo-2025-11-21" {
+  item          = "aws-sdk-go-v2/kinesisvideo/release-2025-11-21"
+  kind          = "item-announcement"
+  note          = "linked from #51340, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2025/11/amazon-kinesis-video-streams-warm-storage-tier",
+  ]
+}
+
+case "item-ann-lakeformation-2026-12-01" {
+  item          = "aws-sdk-go-v2/lakeformation/release-2026-12-01"
+  kind          = "item-announcement"
+  note          = "linked from #51483, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-simplifies-tip-iam-analytics-and-storage",
+  ]
+}
+
+case "item-ann-lambda-2026-11-16" {
+  item          = "aws-sdk-go-v2/lambda/release-2026-11-16"
+  kind          = "item-announcement"
+  note          = "linked from #51046, decided duplicate"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-lambda-gpu-managed-instances",
+  ]
+}
+
+case "item-ann-lambdamicrovms-2026-11-20" {
+  item          = "aws-sdk-go-v2/lambdamicrovms/release-2026-11-20"
+  kind          = "item-announcement"
+  note          = "linked from #51264, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/lambda-microvms-customer-managed-keys",
+  ]
+}
+
+case "item-ann-mediaconnect-2026-10-26" {
+  item          = "aws-sdk-go-v2/mediaconnect/release-2026-10-26"
+  kind          = "item-announcement"
+  note          = "linked from #51060, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/mediaconnect-cross-account-endpoints",
+  ]
+}
+
+case "item-ann-medialive-2026-02-24" {
+  item          = "aws-sdk-go-v2/medialive/release-2026-02-24"
+  kind          = "item-announcement"
+  note          = "linked from #51335, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/02/aws-elemental-inference-generally-avail",
+  ]
+}
+
+case "item-ann-medialive-2026-05-27" {
+  item          = "aws-sdk-go-v2/medialive/release-2026-05-27"
+  kind          = "item-announcement"
+  note          = "linked from #51320, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/05/elemental-inference-subtitles",
+  ]
+}
+
+case "item-ann-medialive-2026-11-20" {
+  item          = "aws-sdk-go-v2/medialive/release-2026-11-20"
+  kind          = "item-announcement"
+  note          = "linked from #51455, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/medialive-embedded-captions",
+  ]
+}
+
+case "item-ann-mediatailor-2026-05-05" {
+  item          = "aws-sdk-go-v2/mediatailor/release-2026-05-05"
+  kind          = "item-announcement"
+  note          = "linked from #51332, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/05/aws-elemental-mediatailor-monetization-functions",
+  ]
+}
+
+case "item-ann-neptunegraph-2026-11-27" {
+  item          = "aws-sdk-go-v2/neptunegraph/release-2026-11-27"
+  kind          = "item-announcement"
+  note          = "linked from #51456, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-neptune-graph-sessions-generally-available",
+  ]
+}
+
+case "item-ann-networkfirewall-2026-11-10" {
+  item          = "aws-sdk-go-v2/networkfirewall/release-2026-11-10"
+  kind          = "item-announcement"
+  note          = "linked from #50990, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/network-firewall-launches-ngfw-policy",
+  ]
+}
+
+case "item-ann-networkfirewall-2026-11-13" {
+  item          = "aws-sdk-go-v2/networkfirewall/release-2026-11-13"
+  kind          = "item-announcement"
+  note          = "linked from #49288, decided duplicate"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/08/aws-network-firewall-forward-proxy-preview",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/network-firewall-proxy-nat-gateway",
+  ]
+}
+
+case "item-ann-networkmanager-2026-11-29" {
+  item          = "aws-sdk-go-v2/networkmanager/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51441, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-vpc-sse-connect-ga",
+  ]
+}
+
+case "item-ann-networksecuritymanager-2026-11-20" {
+  item          = "aws-sdk-go-v2/networksecuritymanager/release-2026-11-20"
+  kind          = "item-announcement"
+  note          = "linked from #51266, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/network-firewall-automated-internet",
+  ]
+}
+
+case "item-ann-novaact-2025-12-02" {
+  item          = "aws-sdk-go-v2/novaact/release-2025-12-02"
+  kind          = "item-announcement"
+  note          = "linked from #51343, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2025/12/build-automate-production-ui-workflows-nova-act",
+  ]
+}
+
+case "item-ann-omics-2026-03-27" {
+  item          = "aws-sdk-go-v2/omics/release-2026-03-27"
+  kind          = "item-announcement"
+  note          = "linked from #51338, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/03/aws-healthomics-vpc-connected-workflows",
+  ]
+}
+
+case "item-ann-opensearch-2026-11-27" {
+  item          = "aws-sdk-go-v2/opensearch/release-2026-11-27"
+  kind          = "item-announcement"
+  note          = "linked from #51463, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-opensearch-service-publish-s3-tables",
+  ]
+}
+
+case "item-ann-opensearchserverless-2025-12-02" {
+  item          = "aws-sdk-go-v2/opensearchserverless/release-2025-12-02"
+  kind          = "item-announcement"
+  note          = "linked from #51341, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-opensearch-service-gpu-accelerated-auto-optimized-vector-indexes",
+  ]
+}
+
+case "item-ann-opensearchserverless-2026-10-22" {
+  item          = "aws-sdk-go-v2/opensearchserverless/release-2026-10-22"
+  kind          = "item-announcement"
+  note          = "linked from #50991, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/amazon-opensearch-intelligent-ingestion-logs-documents-s3",
+  ]
+}
+
+case "item-ann-payments-2026-11-20" {
+  item          = "aws-sdk-go-v2/payments/release-2026-11-20"
+  kind          = "item-announcement"
+  note          = "linked from #51198, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-billing-cost-management-apis-payment-status",
+  ]
+}
+
+case "item-ann-polly-2026-11-19" {
+  item          = "aws-sdk-go-v2/polly/release-2026-11-19"
+  kind          = "item-announcement"
+  note          = "linked from #51154, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-polly-now-supports-voice-cloning",
+  ]
+}
+
+case "item-ann-quicksight-2026-10-01" {
+  item          = "aws-sdk-go-v2/quicksight/release-2026-10-01"
+  kind          = "item-announcement"
+  note          = "linked from #51178, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/09/quick-hierarchy-filter",
+  ]
+}
+
+case "item-ann-rds-2026-02-17" {
+  item          = "aws-sdk-go-v2/rds/release-2026-02-17"
+  kind          = "item-announcement"
+  note          = "linked from #51336, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/02/amazon-aurora-server-side-encryption-at-rest",
+  ]
+}
+
+case "item-ann-rds-2026-10-20" {
+  item          = "aws-sdk-go-v2/rds/release-2026-10-20"
+  kind          = "item-announcement"
+  note          = "linked from #50989, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/amazon-aurora-rds-on-demand-capacity-reservations",
+  ]
+}
+
+case "item-ann-rds-2026-11-19" {
+  item          = "aws-sdk-go-v2/rds/release-2026-11-19"
+  kind          = "item-announcement"
+  note          = "linked from #51156, decided created; the match is right for another feature of the notes, judged 2026-12-04"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aurora-move-clusters-to-different-vpc",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/rds-oracle-primary-endpoint-v2",
+  ]
+}
+
+case "item-ann-rds-2026-12-02" {
+  item          = "aws-sdk-go-v2/rds/release-2026-12-02"
+  kind          = "item-announcement"
+  note          = "linked from #51539, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-aurora-data-groups",
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/announcing-database-cluster-groups-amazon-aurora-mysql-preview",
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-postgresql-branching-preview",
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-postgresql-s3-tables-preview",
+  ]
+}
+
+case "item-ann-redshift-2026-11-29" {
+  item          = "aws-sdk-go-v2/redshift/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51457, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-simplifies-tip-iam-analytics-and-storage",
+  ]
+}
+
+case "item-ann-redshiftserverless-2026-11-29" {
+  item          = "aws-sdk-go-v2/redshiftserverless/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51458, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-simplifies-tip-iam-analytics-and-storage",
+  ]
+}
+
+case "item-ann-redshiftserverless-2026-12-01-2" {
+  item          = "aws-sdk-go-v2/redshiftserverless/release-2026-12-01.2"
+  kind          = "item-announcement"
+  note          = "linked from #51529, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/redshift-serverless-express-configuration",
+  ]
+}
+
+case "item-ann-rolesanywhere-2026-11-13" {
+  item          = "aws-sdk-go-v2/rolesanywhere/release-2026-11-13"
+  kind          = "item-announcement"
+  note          = "linked from #51299, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/iam-roles-anywhere-alias",
+  ]
+}
+
+case "item-ann-route53-2026-11-19" {
+  item          = "aws-sdk-go-v2/route53/release-2026-11-19"
+  kind          = "item-announcement"
+  note          = "linked from #51152, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/route-53-private-endpoint-health-checks",
+  ]
+}
+
+case "item-ann-route53-2026-11-20" {
+  item          = "aws-sdk-go-v2/route53/release-2026-11-20"
+  kind          = "item-announcement"
+  note          = "linked from #51262, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/route-53-affinity-routing",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/route-53-offers-advanced-hosted-zones",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/route-53-public-dns-fallback",
+  ]
+}
+
+case "item-ann-s3-2026-11-18" {
+  item          = "aws-sdk-go-v2/s3/release-2026-11-18"
+  kind          = "item-announcement"
+  note          = "linked from #51121, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-replication-exclusions-multi-region-key-resolution",
+  ]
+}
+
+case "item-ann-s3tables-2026-11-29" {
+  item          = "aws-sdk-go-v2/s3tables/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51459, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-storage-lens-supports-s3-tables-metrics",
+  ]
+}
+
+case "item-ann-s3vectors-2026-11-16" {
+  item          = "aws-sdk-go-v2/s3vectors/release-2026-11-16"
+  kind          = "item-announcement"
+  note          = "linked from #51094, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/s3-vectors-hybrid-search",
+  ]
+}
+
+case "item-ann-sagemaker-2026-10-30" {
+  item          = "aws-sdk-go-v2/sagemaker/release-2026-10-30"
+  kind          = "item-announcement"
+  note          = "linked from #51138, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/10/sagemaker-gpu-partitioning",
+  ]
+}
+
+case "item-ann-sagemaker-2026-11-30" {
+  item          = "aws-sdk-go-v2/sagemaker/release-2026-11-30"
+  kind          = "item-announcement"
+  note          = "linked from #51460, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/sagemaker-ai-optimizer-agent-guided",
+  ]
+}
+
+case "item-ann-secretsmanager-2026-11-12" {
+  item          = "aws-sdk-go-v2/secretsmanager/release-2026-11-12"
+  kind          = "item-announcement"
+  note          = "linked from #51020, decided duplicate"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/secrets-manager-cross-account",
+  ]
+}
+
+case "item-ann-securityhub-2026-11-17" {
+  item          = "aws-sdk-go-v2/securityhub/release-2026-11-17"
+  kind          = "item-announcement"
+  note          = "linked from #51122, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/security-hub-gcp",
+  ]
+}
+
+case "item-ann-sesv2-2026-07-20" {
+  item          = "aws-sdk-go-v2/sesv2/release-2026-07-20"
+  kind          = "item-announcement"
+  note          = "linked from #51318, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/07/amazon-ses-pricing-plans",
+  ]
+}
+
+case "item-ann-signin-2026-06-10" {
+  item          = "aws-sdk-go-v2/signin/release-2026-06-10"
+  kind          = "item-announcement"
+  note          = "linked from #51322, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/06/aws-sign-in",
+  ]
+}
+
+case "item-ann-ssm-2026-07-07" {
+  item          = "aws-sdk-go-v2/ssm/release-2026-07-07"
+  kind          = "item-announcement"
+  note          = "linked from #51319, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/06/aws-systems-manager-multicloud-vm",
+  ]
+}
+
+case "item-ann-sts-2026-11-19" {
+  item          = "aws-sdk-go-v2/sts/release-2026-11-19"
+  kind          = "item-announcement"
+  note          = "linked from #51203, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/sts-getscopedcredentials",
+  ]
+}
+
+case "item-ann-sts-2026-12-01-2" {
+  item          = "aws-sdk-go-v2/sts/release-2026-12-01.2"
+  kind          = "item-announcement"
+  note          = "linked from #51517, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity",
+  ]
+}
+
+case "item-ann-textract-2026-11-20" {
+  item          = "aws-sdk-go-v2/textract/release-2026-11-20"
+  kind          = "item-announcement"
+  note          = "linked from #51188, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/textract-insights-ga",
+  ]
+}
+
+case "item-ann-workspaces-2026-08-18" {
+  item          = "aws-sdk-go-v2/workspaces/release-2026-08-18"
+  kind          = "item-announcement"
+  note          = "linked from #51313, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/08/nested-virtualization-workspaces",
+  ]
+}
+
+case "item-ann-workspaces-2026-11-29" {
+  item          = "aws-sdk-go-v2/workspaces/release-2026-11-29"
+  kind          = "item-announcement"
+  note          = "linked from #51462, decided created"
+  announcements = [
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-workspaces-agentic-preview",
+  ]
+}

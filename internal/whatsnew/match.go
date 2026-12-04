@@ -23,6 +23,13 @@ const (
 	DefaultMinScore = 0.4
 	// DefaultMargin is how much the best score must exceed the runner-up's, as a ratio.
 	DefaultMargin = 1.3
+	// DefaultLowScore is the lowest score that matches when the best leads by DefaultLowMargin. Short release notes
+	// score low against the right post, but it leads: Glue's automatic version upgrades scored 0.38 against 0.14.
+	DefaultLowScore  = 0.2
+	DefaultLowMargin = 2.0
+	// DefaultMinTopic is how much of a low-scoring match's score must come from words other than the service's, so
+	// that a post sharing only the service name doesn't match.
+	DefaultMinTopic = 0.1
 	// nearDays is how close to the release an announcement scores in full; further ones score 75%.
 	nearDays = 1.5
 	// minIDF is the least a word weighs.
@@ -43,6 +50,10 @@ type Matcher struct {
 	Before, After time.Duration
 	MinScore      float64
 	Margin        float64
+	// LowScore matches when the best leads by LowMargin and at least MinTopic of its score comes from words other
+	// than the service's.
+	LowScore, LowMargin float64
+	MinTopic            float64
 
 	anns []Announcement
 	vecs []vector
@@ -57,6 +68,7 @@ type vector map[string]float64
 // NewMatcher indexes announcements. Region expansion announcements are kept for Rank but never matched.
 func NewMatcher(as []Announcement) *Matcher {
 	m := &Matcher{Before: DefaultBefore, After: DefaultAfter, MinScore: DefaultMinScore, Margin: DefaultMargin,
+		LowScore: DefaultLowScore, LowMargin: DefaultLowMargin, MinTopic: DefaultMinTopic,
 		idf: map[string]float64{}, n: float64(len(as))}
 	docs := make([][]string, len(as))
 	df := map[string]int{}
@@ -125,32 +137,177 @@ func (m *Matcher) vector(ts []string) vector {
 // Match is an announcement matched to an item.
 type Match struct {
 	Announcement Announcement `json:"announcement"`
-	// Score is the similarity, scaled down for announcements posted far from the release. RunnerUp is the next best.
+	// Score is the similarity of the whole release notes, scaled down for announcements posted far from the release.
+	// RunnerUp is the best such score of an announcement that didn't match. Basis gives the comparison that matched
+	// it, which can be to a sentence.
 	Score    float64 `json:"score"`
 	RunnerUp float64 `json:"runner_up"`
 	// Days is when the announcement was posted, relative to the release.
 	Days  float64 `json:"days"`
 	Basis string  `json:"basis"`
+	// Also lists the other announcements that match, for notes about several features, best first.
+	Also []Match `json:"also,omitempty"`
 }
 
 // Match returns the best announcement for an item's text, released at published, or nil if none is clearly best.
+//
+// The whole notes and each sentence pick their best announcement. A pick matches when it scores MinScore and leads by
+// Margin, or scores LowScore and leads by LowMargin, over the announcements no part picked: notes about several
+// features often have a post for each, and each would otherwise be the other's runner-up. When notes can be about
+// several features, two picks that together lead the rest by Margin both match. The match is the one the whole notes
+// score highest, and the others are in Also.
 func (m *Matcher) Match(text, service string, published time.Time) *Match {
-	best := m.score(text, service, published, m.Before, m.After, false)
-	if len(best) == 0 {
+	parts := []string{text}
+	ss := sentences(text)
+	if len(ss) > 1 {
+		parts = append(parts, ss...)
+	}
+	// Notes with several sentences, or an "and", can be about several features.
+	several := len(ss) > 1 || strings.Contains(text, " and ")
+	svc := map[string]bool{}
+	for _, w := range Tokens(service) {
+		svc[w] = true
+	}
+	lists := make([][]scored, len(parts))
+	for k, p := range parts {
+		lists[k] = m.score(p, service, published, m.Before, m.After, false)
+	}
+	whole := map[int]float64{}
+	for _, s := range lists[0] {
+		whole[s.i] = s.score
+	}
+	// picked are the parts' picks. A post another sentence picks is about another feature, so it isn't a runner-up,
+	// even when the whole notes score it too low to match.
+	picked := map[int]bool{}
+	for _, l := range lists {
+		if len(l) > 0 && l[0].score >= m.LowScore {
+			picked[l[0].i] = true
+		}
+	}
+	q := m.vector(slices.Concat(Tokens(text), Tokens(service), Tokens(service)))
+	type found struct {
+		m Match
+		i int
+	}
+	var out []found
+	matched := map[int]bool{}
+	for k, l := range lists {
+		if len(l) == 0 {
+			continue
+		}
+		// rest are the other announcements no part picked, best first.
+		var rest []scored
+		for _, s := range l[1:] {
+			if !picked[s.i] {
+				rest = append(rest, s)
+			}
+		}
+		at := func(j int) float64 {
+			if j < len(rest) {
+				return rest[j].score
+			}
+			return 0
+		}
+		top, next := l[0], at(0)
+		var tops []scored
+		switch {
+		case top.score >= m.MinScore && top.score >= m.Margin*next:
+			tops = []scored{top}
+		case top.score >= m.LowScore && top.score >= m.LowMargin*next && m.topic(q, top.i, svc) >= m.MinTopic && m.mentions(top.i, svc):
+			tops = []scored{top}
+		case several && len(rest) > 0 && next >= m.MinScore && next >= m.Margin*at(1):
+			tops, next = []scored{top, rest[0]}, at(1)
+		}
+		for _, t := range tops {
+			if matched[t.i] || k > 0 && whole[t.i] < m.MinScore {
+				continue
+			}
+			matched[t.i] = true
+			basis := fmt.Sprintf("text similarity %.2f (next best %.2f), posted %+.1f days from the release", t.score, next, t.days)
+			if k > 0 {
+				basis = fmt.Sprintf("text similarity %.2f to the sentence %q (next best %.2f), posted %+.1f days from the release", t.score, parts[k], next, t.days)
+			}
+			out = append(out, found{Match{Announcement: m.anns[t.i], Score: round(whole[t.i]), Days: round(t.days), Basis: basis}, t.i})
+		}
+	}
+	if len(out) == 0 {
 		return nil
 	}
-	top := best[0]
-	var second float64
-	if len(best) > 1 {
-		second = best[1].score
+	// Sort by the unrounded score, then as score does: the earlier post, then the URL.
+	slices.SortFunc(out, func(a, b found) int {
+		return cmp.Or(cmp.Compare(whole[b.i], whole[a.i]), m.anns[a.i].PostedAt.Compare(m.anns[b.i].PostedAt), strings.Compare(m.anns[a.i].URL, m.anns[b.i].URL))
+	})
+	// The runner-up is the best whole-notes score of a post that didn't match.
+	var runnerUp float64
+	for _, s := range lists[0] {
+		if !matched[s.i] {
+			runnerUp = s.score
+			break
+		}
 	}
-	if top.score < m.MinScore || top.score < m.Margin*second {
+	for k := range out {
+		out[k].m.RunnerUp = round(runnerUp)
+	}
+	best := out[0].m
+	for _, f := range out[1:] {
+		best.Also = append(best.Also, f.m)
+	}
+	return &best
+}
+
+// All returns the match and its others, the match first. A nil match has none.
+func (m *Match) All() []Match {
+	if m == nil {
 		return nil
 	}
-	return &Match{
-		Announcement: m.anns[top.i], Score: round(top.score), RunnerUp: round(second), Days: round(top.days),
-		Basis: fmt.Sprintf("text similarity %.2f (next best %.2f), posted %+.1f days from the release", top.score, second, top.days),
+	return append([]Match{*m}, m.Also...)
+}
+
+// topic returns the part of the query's similarity to announcement i that comes from words other than the service's
+// (see serviceWord).
+func (m *Matcher) topic(q vector, i int, svc map[string]bool) float64 {
+	var s float64
+	for _, w := range slices.Sorted(maps.Keys(q)) {
+		if !serviceWord(w, svc) {
+			s += q[w] * m.vecs[i][w]
+		}
 	}
+	return s
+}
+
+// mentions reports whether announcement i has a service word (see serviceWord).
+func (m *Matcher) mentions(i int, svc map[string]bool) bool {
+	for w := range m.vecs[i] {
+		if serviceWord(w, svc) {
+			return true
+		}
+	}
+	return false
+}
+
+// serviceWord reports whether w is a word of the service's name, or starts one, or starts with one, of 3 letters or
+// more: "waf" for WAFV2, "inspector" for Inspector2.
+func serviceWord(w string, svc map[string]bool) bool {
+	for s := range svc {
+		if w == s || len(w) >= 3 && strings.HasPrefix(s, w) || len(s) >= 3 && strings.HasPrefix(w, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// sentenceRE ends a sentence: a period, question mark, or exclamation mark before white space.
+var sentenceRE = regexp.MustCompile(`[.!?]\s+`)
+
+// sentences splits release notes into sentences of at least 3 words.
+func sentences(text string) []string {
+	var out []string
+	for _, s := range sentenceRE.Split(text, -1) {
+		if s = strings.TrimSpace(s); len(Tokens(s)) >= 3 {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // Ranked is an announcement scored against an item, as Match scores it.
