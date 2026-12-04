@@ -101,6 +101,26 @@ func (f *fakeSource) Timeline(_ context.Context, n int) ([]github.TimelineEvent,
 	return f.timeline[n], nil
 }
 
+func TestKeepOpen(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		interest, reactions []string
+		want                string
+	}{
+		{config.DefaultAgingInterest, config.DefaultAgingReactions, " To keep it open, react with 👍, comment, or open a PR that references it."},
+		{[]string{"pr"}, config.DefaultAgingReactions, " To keep it open, open a PR that references it."},
+		{[]string{"reaction", "comment"}, []string{"heart"}, " To keep it open, react with ❤️ or comment."},
+		{[]string{}, nil, ""},
+	} {
+		a := agingConfig(config.AgingKeep)
+		a.Interest, a.Reactions = tc.interest, tc.reactions
+		if got := keepOpen(a); got != tc.want {
+			t.Errorf("keepOpen(%q, %q) = %q, want %q", tc.interest, tc.reactions, got, tc.want)
+		}
+	}
+}
+
 func TestRead(t *testing.T) {
 	t.Parallel()
 
@@ -180,6 +200,9 @@ func TestRun(t *testing.T) {
 		3: {Number: 3, State: "open", User: author, CreatedAt: created},
 		4: {Number: 4, State: "closed", User: author, CreatedAt: created},
 		6: {Number: 6, State: "open", User: github.User{Login: "someone"}, CreatedAt: created},
+		8: {Number: 8, State: "open", User: author, CreatedAt: created, PullRequest: &struct {
+			MergedAt *time.Time `json:"merged_at"`
+		}{}},
 	}}
 	index := func(_ context.Context, n int) (*Known, error) {
 		switch n {
@@ -190,7 +213,7 @@ func TestRun(t *testing.T) {
 		}
 		return nil, nil
 	}
-	got, err := Run(context.Background(), src, map[int][]string{3: {"a"}, 4: {"b"}, 5: {"c"}, 6: {"d"}, 7: {"e"}},
+	got, err := Run(context.Background(), src, map[int][]string{3: {"a"}, 4: {"b"}, 5: {"c"}, 6: {"d"}, 7: {"e"}, 8: {"f"}},
 		Options{Aging: agingConfig(config.AgingKeep), Repo: "o/r", Authors: []string{"YakDriver"}, Now: at(260), Jobs: 3, Index: index})
 	if err != nil {
 		t.Fatal(err)
@@ -199,7 +222,7 @@ func TestRun(t *testing.T) {
 	for _, r := range got {
 		stages = append(stages, r.Stage+" "+r.Items[0])
 	}
-	if want := "warn a, skipped b, waiting c, skipped d, skipped e"; strings.Join(stages, ", ") != want {
+	if want := "warn a, skipped b, waiting c, skipped d, skipped e, skipped f"; strings.Join(stages, ", ") != want {
 		t.Errorf("stages %q, want %q", stages, want)
 	}
 	if got[2].Fetched || got[4].Fetched {

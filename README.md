@@ -312,7 +312,7 @@ Avizor files issues in anticipation of interest, so they start with none. `avizo
 | `saved` | no | Has interest. |
 | `skipped` | no | Closed, or filed by someone else. |
 
-Interest is a reaction (any but 👎 and 😕), a comment, or a PR that references the issue. Reactions and comments by the issue's author, bots, and `ignore` logins don't count; PRs count from anyone. A 👍 on the warning counts. The clock starts when the issue is opened, not at its last update, so the warning doesn't restart it. With `on_interest = "reset"`, interest restarts the clock instead of saving the issue. The warning says when the issue will close.
+Interest is a reaction (any but 👎 and 😕), a comment, or a PR that references the issue. Reactions and comments by the issue's author, bots, and `ignore` logins don't count; PRs count from anyone. A 👍 on the warning counts. The clock starts when the issue is opened, not at its last update, so the warning doesn't restart it. With `on_interest = "reset"`, interest restarts the clock instead of saving the issue. The warning says when the issue will close and, from `interest`, what keeps it open.
 
 For `warn` and `close`, Avizor prints the comment and the `gh` command; it doesn't run it. The comments carry a hidden marker (`<!-- avizor:aging-warning -->`, `<!-- avizor:aging-close -->`), so Avizor finds a warning whoever posts it. The close is "Closed for lack of interest.", as not planned. Closing doesn't change the item's decision.
 

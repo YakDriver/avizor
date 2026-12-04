@@ -54,11 +54,13 @@ type Activity struct {
 
 // Facts are what aging needs to know about an issue.
 type Facts struct {
-	Number    int
-	Title     string
-	URL       string
-	Author    string
-	State     string
+	Number int
+	Title  string
+	URL    string
+	Author string
+	State  string
+	// PR is set for a pull request, which doesn't age.
+	PR        bool
 	CreatedAt time.Time
 	// Interest is every sign of interest, oldest first, and Warnings the times of aging warnings.
 	Interest []Activity
@@ -125,8 +127,8 @@ func Classify(f Facts, a *config.Aging, repo string, now time.Time) Result {
 		if r.Interest != nil {
 			quiet = "no new reactions or comments since " + day(r.Since)
 		}
-		r.Comment = WarningMarker + "\nThis issue has had " + quiet + ". It will be closed for lack of interest after " + day(r.Due) +
-			". To keep it open, react with 👍 or comment."
+		r.Comment = WarningMarker + "\nThis issue has had " + quiet + ". It will be closed for lack of interest after " + day(r.Due) + "." +
+			keepOpen(a)
 		r.GHArgs = []string{"issue", "comment", strconv.Itoa(f.Number), "--repo", repo, "--body", r.Comment}
 	case age < a.CloseAge || now.Sub(r.WarnedAt) < a.MinNoticeAge:
 		r.Stage, r.Due = Warned, maxTime(r.Since.Add(a.CloseAge), r.WarnedAt.Add(a.MinNoticeAge))
@@ -138,6 +140,40 @@ func Classify(f Facts, a *config.Aging, repo string, now time.Time) Result {
 		r.GHArgs = []string{"issue", "close", strconv.Itoa(f.Number), "--repo", repo, "--reason", "not planned", "--comment", r.Comment}
 	}
 	return r
+}
+
+// emoji are the reaction types' emoji.
+var emoji = map[string]string{"+1": "👍", "-1": "👎", "laugh": "😄", "confused": "😕", "heart": "❤️", "hooray": "🎉", "rocket": "🚀", "eyes": "👀"}
+
+// keepOpen tells readers what keeps the issue open, from the configured interest, or "" if nothing does.
+func keepOpen(a *config.Aging) string {
+	var ways []string
+	for _, k := range a.Interest {
+		switch k {
+		case "reaction":
+			if len(a.Reactions) == 0 {
+				continue
+			}
+			e := emoji[a.Reactions[0]]
+			if slices.Contains(a.Reactions, "+1") {
+				e = emoji["+1"]
+			}
+			ways = append(ways, "react with "+e)
+		case "comment":
+			ways = append(ways, "comment")
+		case "pr":
+			ways = append(ways, "open a PR that references it")
+		}
+	}
+	switch len(ways) {
+	case 0:
+		return ""
+	case 1:
+		return " To keep it open, " + ways[0] + "."
+	case 2:
+		return " To keep it open, " + ways[0] + " or " + ways[1] + "."
+	}
+	return " To keep it open, " + strings.Join(ways[:len(ways)-1], ", ") + ", or " + ways[len(ways)-1] + "."
 }
 
 func describe(a Activity) string {
@@ -197,8 +233,8 @@ func Read(ctx context.Context, src Source, number int, a *config.Aging) (Facts, 
 	if err != nil {
 		return Facts{}, err
 	}
-	f := Facts{Number: is.Number, Title: is.Title, URL: is.HTMLURL, Author: is.User.Login, State: is.State, CreatedAt: is.CreatedAt}
-	if is.State != "open" {
+	f := Facts{Number: is.Number, Title: is.Title, URL: is.HTMLURL, Author: is.User.Login, State: is.State, PR: is.PullRequest != nil, CreatedAt: is.CreatedAt}
+	if is.State != "open" || f.PR {
 		return f, nil
 	}
 	other := func(u *github.User) bool {
@@ -341,6 +377,8 @@ func one(ctx context.Context, src Source, n int, opts Options) (Result, error) {
 	}
 	base := Result{Number: n, Title: f.Title, URL: f.URL, Author: f.Author, Created: f.CreatedAt, Since: f.CreatedAt, Fetched: true}
 	switch {
+	case f.PR:
+		return skip(base, "a pull request"), nil
 	case f.State != "open":
 		return skip(base, cmp.Or(f.State, "not open")), nil
 	case !authored(f.Author):
