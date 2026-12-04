@@ -129,6 +129,39 @@ The covered sample tests the opposite claim: that a `covered` item, which the qu
 
 `same` and `different` labels were added by reading each confident candidate. Gap-sample cases were judged against provider `main` at `37436a92a45` (2026-11-12), and covered-sample and `item-partial` cases at `873712b39f8` (2026-11-13).
 
+## Harvesting decisions
+
+```
+avizor harvest --format text > proposed.hcl
+avizor harvest --since 7d --kind harvest-duplicate,harvest-created --format text
+```
+
+Every decision is a label. `avizor harvest` turns the current ones into proposed cases, leaving out items and posts the corpus already has (`--corpus` names another corpus):
+
+| Decision | Kind | Case |
+|---|---|---|
+| item `duplicate N` | `harvest-duplicate` | Expects N in the confident category its state at the decision gives (open is `already_tracked`, a merged PR `already_implemented`, otherwise `previously_considered`), with the decision's other issues as `same`, and the state `covered`, as of the decision. |
+| item `created N` | `harvest-created` | `unmatched = true` and the queue state the decision recorded (`gap` for gap and pending, `new_service`, `unimplemented`, or `partial` without `unmatched`), as of a minute before the first filed issue. |
+| post `duplicate N` | `harvest-post-covered` | Covered, with work, expecting N, as of the decision. |
+| post `created N` | `harvest-post-gap` | Open, with work, as of a minute before the first filed issue. |
+| post `skipped` | `harvest-post-no-work` | No work, with the decision's reason as the note, as of the decision. |
+
+Items decided `skipped` or `deferred` have no case kind. An item filed though its recorded state was `covered` or `no_code` is left out to label by hand, and so is a `partial` one whose recorded coverage didn't exist before the filed issues. Items and posts the corpus has are left out only when the corpus is for the same target, and post URLs match with or without a trailing slash. Also left out are items and posts no longer pulled, and decisions naming issues missing from the index. Case names come from the item's service and release, or the post's last path segment, and are unique and the same from run to run. Text output prints the cases on stdout and the counts on stderr; JSON has the cases and the skipped decisions with reasons.
+
+The cases are proposals. A duplicate decision usually means Avizor didn't find the covering work, so most `harvest-duplicate` and `harvest-post-covered` cases fail: they're the misses to fix. Item cases search the checkout as it is now, so work implemented since the decision can fail a created case. Review each case and rename its kind before adding it.
+
+On a copy of the 2026-12-04 state, 976 decisions give 819 cases, and 157 are skipped (104 already in the corpus). They pass as follows:
+
+| Kind | Cases | Pass |
+|---|---|---|
+| `harvest-created` | 137 | 136 |
+| `harvest-duplicate` | 9 | 4 |
+| `harvest-post-covered` | 85 | 2 |
+| `harvest-post-gap` | 53 | 47 |
+| `harvest-post-no-work` | 535 | 535 |
+
+The failing created case is ecs 2026-10-19, which #50957 and #50935 now cover. The 6 failing post-gap cases are AWS News Blog keynote posts and others that aren't significant.
+
 ## Metrics
 
 | Column | Meaning |
