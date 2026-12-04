@@ -13,6 +13,7 @@ import (
 	avizor "github.com/YakDriver/avizor"
 	"github.com/YakDriver/avizor/internal/config"
 	"github.com/YakDriver/avizor/internal/eval"
+	"github.com/YakDriver/avizor/internal/index"
 	"github.com/YakDriver/avizor/internal/items"
 )
 
@@ -97,15 +98,16 @@ func cmdHarvest(ctx context.Context, args []string, stdout, stderr io.Writer) er
 			}
 			return r != nil
 		},
-		Created: func(n int) (time.Time, bool) {
-			is, err := idx.Issue(ctx, n)
+		Issue: func(n int, at time.Time) *index.Issue {
+			st := idx
+			if !at.IsZero() {
+				st = idx.AsOf(at)
+			}
+			is, err := st.Issue(ctx, n)
 			if err != nil {
 				lookupErr = err
 			}
-			if is == nil {
-				return time.Time{}, false
-			}
-			return is.CreatedAt, true
+			return is
 		},
 	})
 	if lookupErr != nil {

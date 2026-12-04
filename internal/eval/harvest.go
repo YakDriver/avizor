@@ -11,7 +11,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/YakDriver/avizor/internal/index"
 	"github.com/YakDriver/avizor/internal/items"
+	"github.com/YakDriver/avizor/internal/reconcile"
 )
 
 // Harvested case kinds. They stay apart from hand-labeled kinds until someone reviews the cases.
@@ -28,8 +30,9 @@ const filedLead = time.Minute
 
 // HarvestSource is what harvesting needs besides the decisions.
 type HarvestSource struct {
-	// Created returns when an issue or PR was created, or false if the index doesn't have it.
-	Created func(number int) (time.Time, bool)
+	// Issue returns an issue or PR from the index as it was at a time (zero for now), or nil if the index doesn't
+	// have it then.
+	Issue func(number int, at time.Time) *index.Issue
 	// Existing are the item IDs and post URLs the corpus already has cases for. They're left out.
 	Existing map[string]bool
 	// Pulled reports whether an item or post is still pulled. A re-pull can remove an item, and a case for it would
@@ -44,8 +47,8 @@ type Skip struct {
 }
 
 // Harvest turns current decisions into proposed eval cases, for review before they go in a corpus:
-//   - an item decided duplicate: the covering issue or PR expected, its others as same, and the state covered, as of
-//     the decision;
+//   - an item decided duplicate: the covering issue or PR expected with the confident category its state at the
+//     decision gives, its others as same, and the state covered, as of the decision;
 //   - an item decided created: nothing confident, and the queue state recorded with the decision, as of a minute
 //     before the first filed issue;
 //   - a post decided duplicate: covered, with work, expecting the covering issue, as of the decision;
@@ -55,6 +58,9 @@ type Skip struct {
 // Items decided skipped or deferred, and decisions with only comments, have no case kind and are skipped. Cases are
 // sorted by name.
 func Harvest(ds []items.Disposition, src HarvestSource) ([]Case, []Skip) {
+	// Names come from the decisions in item order, so they don't depend on the caller's order.
+	ds = slices.Clone(ds)
+	slices.SortFunc(ds, func(a, b items.Disposition) int { return strings.Compare(a.Item, b.Item) })
 	var cases []Case
 	var skips []Skip
 	skip := func(d items.Disposition, why string) { skips = append(skips, Skip{Item: d.Item, Reason: why}) }
@@ -74,8 +80,23 @@ func Harvest(ds []items.Disposition, src HarvestSource) ([]Case, []Skip) {
 		case d.Decision == items.DecisionDuplicate && len(nums) == 0:
 			skip(d, "duplicate with only comments")
 		case d.Decision == items.DecisionDuplicate:
-			cs := Case{AsOf: d.DecidedAt.UTC().Format(time.RFC3339), Expect: []Expect{{Number: nums[0]}}, Same: nums[1:], State: "covered",
-				Note: note + ": " + refs(nums)}
+			// The expected issue must be confident, in the category reconciliation gives it at the decision: retrieval
+			// alone doesn't show coverage, and another candidate can make the state covered.
+			var first *index.Issue
+			missing := false
+			for i, n := range nums {
+				is := src.Issue(n, d.DecidedAt)
+				missing = missing || is == nil
+				if i == 0 {
+					first = is
+				}
+			}
+			if missing {
+				skip(d, missingIndex)
+				continue
+			}
+			cs := Case{AsOf: d.DecidedAt.UTC().Format(time.RFC3339), Expect: []Expect{{Number: nums[0], Category: confident(first)}},
+				Same: nums[1:], State: "covered", Note: note + ": " + refs(nums)}
 			if post {
 				cs.Post, cs.Kind, cs.Work = d.Item, HarvestPostCovered, new(true)
 			} else {
@@ -83,9 +104,9 @@ func Harvest(ds []items.Disposition, src HarvestSource) ([]Case, []Skip) {
 			}
 			cases = append(cases, cs)
 		case d.Decision == items.DecisionCreated:
-			at, ok := firstCreated(nums, src.Created)
+			at, ok := firstCreated(nums, src.Issue)
 			if !ok {
-				skip(d, "filed issues aren't in the index; run `avizor sync`")
+				skip(d, missingIndex)
 				continue
 			}
 			cs := Case{AsOf: at.Add(-filedLead).UTC().Format(time.RFC3339), Note: note + ": filed " + refs(nums)}
@@ -111,14 +132,15 @@ func Harvest(ds []items.Disposition, src HarvestSource) ([]Case, []Skip) {
 			skip(d, "no case kind for an item decided "+d.Decision)
 		}
 	}
-	names := map[string]int{}
+	used := map[string]bool{}
 	for i := range cases {
 		base := caseName(cases[i])
-		names[base]++
-		cases[i].Name = base
-		if n := names[base]; n > 1 {
-			cases[i].Name = fmt.Sprintf("%s-%d", base, n)
+		name := base
+		for n := 2; used[name]; n++ {
+			name = fmt.Sprintf("%s-%d", base, n)
 		}
+		used[name] = true
+		cases[i].Name = name
 	}
 	slices.SortFunc(cases, func(a, b Case) int { return strings.Compare(a.Name, b.Name) })
 	slices.SortFunc(skips, func(a, b Skip) int {
@@ -147,15 +169,29 @@ func createdState(evidence json.RawMessage) (string, string) {
 	return "", ev.State
 }
 
-func firstCreated(nums []int, created func(int) (time.Time, bool)) (time.Time, bool) {
+// missingIndex is the skip reason for a decision naming an issue the index doesn't have.
+const missingIndex = "issues aren't in the index; run `avizor sync`"
+
+// confident is the category reconciliation gives an issue or PR with a strong signal, from its state.
+func confident(is *index.Issue) string {
+	switch {
+	case is.Kind == index.KindPR && is.Merged:
+		return reconcile.CategoryImplemented
+	case is.State == "open":
+		return reconcile.CategoryTracked
+	}
+	return reconcile.CategoryConsidered
+}
+
+func firstCreated(nums []int, issue func(int, time.Time) *index.Issue) (time.Time, bool) {
 	var first time.Time
 	for _, n := range nums {
-		t, ok := created(n)
-		if !ok {
+		is := issue(n, time.Time{})
+		if is == nil {
 			return time.Time{}, false
 		}
-		if first.IsZero() || t.Before(first) {
-			first = t
+		if first.IsZero() || is.CreatedAt.Before(first) {
+			first = is.CreatedAt
 		}
 	}
 	return first, !first.IsZero()
@@ -233,7 +269,11 @@ func WriteCases(w io.Writer, cases []Case) error {
 			attr("same", "["+strings.Join(ns, ", ")+"]")
 		}
 		for _, e := range cs.Expect {
-			fmt.Fprintf(&b, "  expect {\n    number = %d\n  }\n", e.Number)
+			fmt.Fprintf(&b, "  expect {\n    number   = %d\n", e.Number)
+			if e.Category != "" {
+				fmt.Fprintf(&b, "    category = %s\n", hclString(e.Category))
+			}
+			b.WriteString("  }\n")
 		}
 		b.WriteString("}\n")
 	}
