@@ -222,7 +222,7 @@ avizor queue --since 90d --service s3 --all --format text
 
 For `partial`, a new argument counts as present when the files calling its operations use its likely Terraform name. `avizor inspect` shows where. It counts as tracked when a confident candidate's title names it, or its body does and the candidate isn't about another resource: its title names no Terraform type, or one registered in those files. A mention in a paragraph that puts it out of scope ("not part of this request", "separate change") doesn't count. On a copy of the 2026-11-23 state with item decisions removed, this makes 1 of 787 items over 120 days `partial` instead of `covered`: observabilityadmin 2026-08-03, whose telemetry rule `kms_key_arn` only a centralization rule PR names. When a confident issue cites the item's release commit, the item stays `covered`, since that issue tracks the whole launch.
 
-For an item whose only work is new enum values, the reason says whether an announcement matched, whether the provider validates with the SDK type so the bump is enough, and how many hardcoded limits the files have. A post makes such a change worth an issue, even when the bump is all it needs.
+For an item whose only work is new enum values, the reason says whether an announcement matched, whether the provider validates with the SDK type, which accepts them once the target has the SDK version, and how many hardcoded limits the files have. A post makes such a change worth an issue, even when the bump is all it needs.
 
 A `gap` is a guess. Many need no provider work, and covering work can be in the related list, so check that list before drafting.
 

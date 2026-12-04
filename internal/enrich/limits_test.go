@@ -32,14 +32,14 @@ func resourceThing() *schema.Resource {
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringLenBetween(1, 64),
 			},
-			"mode": {
+			"mode": &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice(awstypes.Mode("").Values(), false),
 			},
 			"block": {
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
-						"iops": {
+						"iops": &schema.Schema{
 							ValidateFunc: validation.IntBetween(0, 2400000),
 						},
 					},

@@ -395,7 +395,8 @@ func (r *Runner) state(ctx context.Context, cs *Case, rc *reconcile.Reconciler, 
 	if err != nil {
 		return err
 	}
-	stateOK := got == cs.State
+	// A pending item is a gap whose SDK version the target doesn't have yet, which changes when the target bumps it.
+	stateOK := got == cs.State || cs.State == "gap" && got == "pending"
 	cr.State, cr.StateReason, cr.StateOK = got, reason, &stateOK
 	if !stateOK {
 		cr.Failures = append(cr.Failures, fmt.Sprintf("state = %s (%s), want %s", got, reason, cs.State))

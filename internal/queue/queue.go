@@ -211,8 +211,9 @@ func Classify(it *awssdk.Item, en *enrich.Result, rec *reconcile.Result, d *draf
 }
 
 // enumReason says, for an item whose only work is new enum values, whether an announcement matched and whether the
-// provider accepts the values once it has the SDK version, or "" for other items. A post makes an enum value launch
-// worth an issue, even when only the SDK bump is needed.
+// provider's checks with the SDK type accept the values once it has the SDK version, or "" for other items. That says
+// nothing about other work, such as hardcoded limits, which the reason counts. A post makes an enum value launch worth
+// an issue, even when only the SDK bump is needed.
 func enumReason(en *enrich.Result) string {
 	if len(en.Work) == 0 {
 		return ""
@@ -231,7 +232,7 @@ func enumReason(en *enrich.Result) string {
 		parts = append(parts, "new enum values, no announcement matched")
 	}
 	if bumpOnly {
-		parts = append(parts, "validated with the SDK type, so the SDK bump is enough")
+		parts = append(parts, "validated with the SDK type, which accepts them once the target has the SDK version")
 	} else {
 		parts = append(parts, "check how the provider validates them")
 	}

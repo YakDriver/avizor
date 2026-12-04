@@ -182,7 +182,7 @@ func TestEnumReason(t *testing.T) {
 		want string
 	}{
 		"announced": {enrich.Result{Work: []enrich.Work{accepted}, Announcement: ann, Limits: []enrich.Limit{{}, {}}},
-			"new enum values announced: Widget launches a new generation; validated with the SDK type, so the SDK bump is enough; 2 hardcoded limits in the same files"},
+			"new enum values announced: Widget launches a new generation; validated with the SDK type, which accepts them once the target has the SDK version; 2 hardcoded limits in the same files"},
 		"unannounced": {enrich.Result{Work: []enrich.Work{accepted, unvalidated}},
 			"new enum values, no announcement matched; check how the provider validates them"},
 		"other work": {enrich.Result{Work: []enrich.Work{accepted, {Kind: enrich.WorkNewArgument}}}, ""},

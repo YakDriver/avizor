@@ -120,7 +120,11 @@ func schemaKeys(fset *token.FileSet, f *ast.File, attrs map[string]string) keySp
 		if !ok || !isSchemaKey(kv.Key) {
 			return true
 		}
-		if _, ok := kv.Value.(*ast.CompositeLit); !ok {
+		v := kv.Value
+		if u, ok := v.(*ast.UnaryExpr); ok && u.Op == token.AND {
+			v = u.X // "mode": &schema.Schema{...}
+		}
+		if _, ok := v.(*ast.CompositeLit); !ok {
 			return true
 		}
 		out = append(out, keySpan{fset.Position(kv.Pos()).Line, fset.Position(kv.End()).Line, keyName(kv.Key, attrs)})
