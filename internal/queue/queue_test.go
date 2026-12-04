@@ -169,6 +169,23 @@ func TestUncoveredEphemeral(t *testing.T) {
 	}
 }
 
+// TestUncoveredSharedDelete checks that a new resource deleted with another noun's delete is uncovered like one with
+// its own delete, and that one with no delete at all isn't.
+func TestUncoveredSharedDelete(t *testing.T) {
+	t.Parallel()
+
+	impl := enrich.ServiceMatch{Status: enrich.ServiceImplemented, Package: "widget"}
+	shared := enrich.Work{Kind: enrich.WorkNewResource, Subject: "GadgetVersion", Operations: []string{"CreateGadgetVersion"},
+		Spec: &enrich.Spec{Delete: &enrich.SpecDelete{Kind: "delete", Operation: "DeleteGadget", Shared: true}}}
+	none := enrich.Work{Kind: enrich.WorkNewResource, Subject: "Report", Operations: []string{"CreateReport"},
+		Spec: &enrich.Spec{Delete: &enrich.SpecDelete{Kind: "none"}}}
+	en := &enrich.Result{Service: impl, CodeSearched: true, Work: []enrich.Work{shared, none}}
+	rec := &reconcile.Result{Candidates: []reconcile.Candidate{{Category: reconcile.CategoryTracked, Number: 7, Title: "r/aws_widget_thing: Add size"}}}
+	if _, labels := Uncovered(&awssdk.Item{ID: "sdk/widget/release-1"}, en, rec, nil); !slices.Equal(labels, []string{"resource GadgetVersion"}) {
+		t.Errorf("labels = %v", labels)
+	}
+}
+
 // TestEnumReason checks that an item with only new enum values says whether an announcement matched, whether the SDK
 // bump is enough, and how many hardcoded limits the files have.
 func TestEnumReason(t *testing.T) {

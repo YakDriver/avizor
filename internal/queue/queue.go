@@ -299,7 +299,7 @@ func Uncovered(it *awssdk.Item, en *enrich.Result, rec *reconcile.Result, texts 
 	var out []string
 	for _, w := range en.Work {
 		switch {
-		case w.Kind == enrich.WorkNewResource && len(w.UsedBy) == 0 && slices.ContainsFunc(w.Operations, deletes) &&
+		case w.Kind == enrich.WorkNewResource && len(w.UsedBy) == 0 && (slices.ContainsFunc(w.Operations, deletes) || sharedDelete(w)) &&
 			!slices.ContainsFunc(w.Operations, func(op string) bool { return matched[op] }) &&
 			!namedResource(w):
 			ws, out = append(ws, w), append(out, "resource "+w.Subject)
@@ -373,6 +373,11 @@ func outOfScope(p string) bool {
 
 // deleteVerbs start operations that end a resource's life.
 var deleteVerbs = []string{"Delete", "Cancel", "Deregister", "Disassociate", "Disable", "Detach", "Remove"}
+
+// sharedDelete reports whether a resource is deleted with another noun's delete.
+func sharedDelete(w enrich.Work) bool {
+	return w.Spec != nil && w.Spec.Delete != nil && w.Spec.Delete.Shared
+}
 
 func deletes(op string) bool {
 	return slices.ContainsFunc(deleteVerbs, func(v string) bool { return strings.HasPrefix(op, v) })

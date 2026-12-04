@@ -667,3 +667,22 @@ func TestScopeNoRead(t *testing.T) {
 		t.Errorf("%d no-read notes, want 1:\n%s", n, d.Body)
 	}
 }
+
+func TestSharedDeleteNote(t *testing.T) {
+	t.Parallel()
+
+	for d, want := range map[*enrich.SpecDelete]string{
+		{Kind: "delete", Operation: "DeleteInstruction", Shared: true, SharedMember: "instructionVersion"}: "- Delete is `DeleteInstruction` with `instructionVersion`.\n",
+		{Kind: "delete", Operation: "DeleteAgentProfile", Shared: true, SharedNoun: "AgentProfile"}:        "- Delete is `DeleteAgentProfile`, for every kind of `AgentProfile`.\n",
+	} {
+		spec := &enrich.Spec{Operations: enrich.SpecOperations{Create: []string{"CreateThing"}, Delete: []string{d.Operation}}, Delete: d}
+		en := implemented("widget", enrich.Work{Kind: enrich.WorkNewResource, Subject: "Thing", Spec: spec})
+		dr, err := New(item("widget", "Adds things."), en, nil, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(dr.Body, want) {
+			t.Errorf("body has no %q:\n%s", want, dr.Body)
+		}
+	}
+}
