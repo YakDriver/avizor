@@ -319,7 +319,8 @@ func ephemeralOperation(m *smithy.Model, w Work) string {
 }
 
 // managed reports whether the model has an operation other than op that reads, updates, deletes, or lists noun, or
-// its plural: a CreateSecret with a DeleteSecret makes a resource, even when the release adds only the create.
+// its plural, or another noun's delete that deletes it: a CreateSecret with a DeleteSecret makes a resource, even when
+// the release adds only the create.
 func managed(m *smithy.Model, op, noun string) bool {
 	nouns := []string{noun, noun + "s", noun + "es"}
 	if base, ok := strings.CutSuffix(noun, "y"); ok {
@@ -332,7 +333,7 @@ func managed(m *smithy.Model, op, noun string) bool {
 			}
 		}
 	}
-	return false
+	return sharedDelete(m, noun) != nil
 }
 
 // secretRE matches the names of members and shapes that hold secrets. The sensitive trait alone also marks personal
@@ -688,7 +689,7 @@ func sharedDelete(m *smithy.Model, noun string) *SpecDelete {
 			}
 		}
 	}
-	for n := len(ws) - 2; n >= 1; n-- { // drop n middle words, fewest first
+	for n := 1; n <= len(ws)-2; n++ { // drop n middle words, fewest first, so the most specific delete wins
 		for i := 1; i+n < len(ws); i++ {
 			other := strings.Join(ws[:i], "") + strings.Join(ws[i+n:], "")
 			if op := "Delete" + other; isOp(op) {

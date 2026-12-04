@@ -458,6 +458,14 @@ const sharedDeleteModel = `{
     "com.amazonaws.x#DeleteInstruction": {"type": "operation", "input": {"target": "com.amazonaws.x#DeleteInstructionRequest"}},
     "com.amazonaws.x#CreateAgentBasicProfile": {"type": "operation", "input": {"target": "com.amazonaws.x#Empty"}},
     "com.amazonaws.x#DeleteAgentProfile": {"type": "operation", "input": {"target": "com.amazonaws.x#Empty"}},
+    "com.amazonaws.x#CreateAgentOrgBasicProfile": {"type": "operation", "input": {"target": "com.amazonaws.x#Empty"}},
+    "com.amazonaws.x#DeleteAgentOrgProfile": {"type": "operation", "input": {"target": "com.amazonaws.x#Empty"}},
+    "com.amazonaws.x#CreateAccessGrant": {"type": "operation", "input": {"target": "com.amazonaws.x#Empty"}, "output": {"target": "com.amazonaws.x#CreateAccessGrantResponse"}},
+    "com.amazonaws.x#DeleteAccess": {"type": "operation", "input": {"target": "com.amazonaws.x#DeleteAccessRequest"}},
+    "com.amazonaws.x#DeleteAccessRequest": {"type": "structure", "members": {"accessGrant": {"target": "smithy.api#String"}}},
+    "com.amazonaws.x#CreateAccessGrantResponse": {"type": "structure", "members": {
+      "accessToken": {"target": "com.amazonaws.x#Secret"}}},
+    "com.amazonaws.x#Secret": {"type": "string", "traits": {"smithy.api#sensitive": {}}},
     "com.amazonaws.x#CreateWidgetPart": {"type": "operation", "input": {"target": "com.amazonaws.x#Empty"}},
     "com.amazonaws.x#DeleteWidget": {"type": "operation", "input": {"target": "com.amazonaws.x#Empty"}},
     "com.amazonaws.x#CreateWidgetPartRequest": {"type": "structure", "members": {}},
@@ -479,7 +487,7 @@ func TestSharedDelete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ws := work(&smithy.Diff{AddedOperations: []string{"CreateInstructionVersion", "CreateAgentBasicProfile", "CreateWidgetPart"}}, m.Usages())
+	ws := work(&smithy.Diff{AddedOperations: []string{"CreateInstructionVersion", "CreateAgentBasicProfile", "CreateAgentOrgBasicProfile", "CreateAccessGrant", "CreateWidgetPart"}}, m.Usages())
 	buildSpecs(ws, m, nil)
 	got := map[string]string{}
 	for _, w := range ws {
@@ -492,6 +500,10 @@ func TestSharedDelete(t *testing.T) {
 	for noun, want := range map[string]string{
 		"InstructionVersion": "delete|DeleteInstruction|instructionVersion||new create operation for InstructionVersion, deleted with DeleteInstruction (its input takes instructionVersion)",
 		"AgentBasicProfile":  "delete|DeleteAgentProfile||AgentProfile|new create operation for AgentBasicProfile, deleted with DeleteAgentProfile (its noun is AgentProfile, without Basic)",
+		// The closest delete wins: one middle word dropped, not two.
+		"AgentOrgBasicProfile": "delete|DeleteAgentOrgProfile||AgentOrgProfile|new create operation for AgentOrgBasicProfile, deleted with DeleteAgentOrgProfile (its noun is AgentOrgProfile, without Basic)",
+		// A create returning a secret is a resource, not an ephemeral resource, when another noun's delete deletes it.
+		"AccessGrant": "delete|DeleteAccess|accessGrant||new create operation for AccessGrant, deleted with DeleteAccess (its input takes accessGrant)",
 		// DeleteWidget's input doesn't name the part, and Widget keeps only the first word.
 		"WidgetPart": "none||||new create operation for WidgetPart, without a delete",
 	} {
