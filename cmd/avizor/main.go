@@ -34,6 +34,7 @@ Usage:
   avizor candidates [flags] <issue|url|item>  Reconcile an issue number, issue URL, other URL, or item.
   avizor candidates [flags] --text "..."      Reconcile a free-text description.
   avizor eval [flags] [case...]               Run the evaluation corpus.
+  avizor harvest [flags]                      Propose eval cases from recorded decisions.
   avizor pull [flags] [source]                Pull new items, announcements, and blog posts (default: every source).
   avizor items [flags]                        List pulled items.
   avizor inspect [flags] <item-id>            Show an item's evidence.
@@ -101,6 +102,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return cmdInspect(ctx, args[1:], stdout, stderr)
 	case "brief":
 		return cmdBrief(ctx, args[1:], stdout, stderr)
+	case "harvest":
+		return cmdHarvest(ctx, args[1:], stdout, stderr)
 	case "aging":
 		return cmdAging(ctx, args[1:], stdout, stderr)
 	case "version":

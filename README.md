@@ -374,6 +374,8 @@ The reviewer section also lists warnings and possibly related issues and PRs:
 
 `avizor eval` scores reconciliation and queue states against 208 cases labeled from provider history, blog post ranking against 51 more, blog post coverage against 116 posts, and significance and items against 112 of them. See [eval/README.md](eval/README.md).
 
+`avizor harvest --format text` proposes cases from recorded decisions, in corpus HCL, for review before they go in the corpus. See [Harvesting decisions](eval/README.md#harvesting-decisions).
+
 ## Develop
 
 `make ci` runs what CI runs: build, gofmt, `go fix`, `go mod tidy`, vet, and tests. Tests need ripgrep and git. `make help` lists the targets.
