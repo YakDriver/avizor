@@ -144,9 +144,9 @@ Every decision is a label. `avizor harvest` turns the current ones into proposed
 | item `created N` | `harvest-created` | `unmatched = true` and the queue state the decision recorded (`gap` for gap and pending, `new_service`, `unimplemented`, or `partial` without `unmatched`), as of a minute before the first filed issue. |
 | post `duplicate N` | `harvest-post-covered` | Covered, with work, expecting N, as of the decision. |
 | post `created N` | `harvest-post-gap` | Open, with work, as of a minute before the first filed issue. |
-| post `skipped` | `harvest-post-no-work` | No work, with the decision's reason as the note. |
+| post `skipped` | `harvest-post-no-work` | No work, with the decision's reason as the note, as of the decision. |
 
-Items decided `skipped` or `deferred` have no case kind. An item filed though its recorded state was `covered` or `no_code` is left out to label by hand, and so are items and posts no longer pulled and issues missing from the index. Case names come from the item's service and release, or the post's last path segment, and are unique and the same from run to run. Text output prints the cases on stdout and the counts on stderr; JSON has the cases and the skipped decisions with reasons.
+Items decided `skipped` or `deferred` have no case kind. An item filed though its recorded state was `covered` or `no_code` is left out to label by hand, and so is a `partial` one whose recorded coverage didn't exist before the filed issues. Items and posts the corpus has are left out only when the corpus is for the same target, and post URLs match with or without a trailing slash. Also left out are items and posts no longer pulled, and decisions naming issues missing from the index. Case names come from the item's service and release, or the post's last path segment, and are unique and the same from run to run. Text output prints the cases on stdout and the counts on stderr; JSON has the cases and the skipped decisions with reasons.
 
 The cases are proposals. A duplicate decision usually means Avizor didn't find the covering work, so most `harvest-duplicate` and `harvest-post-covered` cases fail: they're the misses to fix. Item cases search the checkout as it is now, so work implemented since the decision can fail a created case. Review each case and rename its kind before adding it.
 

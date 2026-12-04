@@ -56,10 +56,6 @@ func cmdHarvest(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	if err != nil {
 		return err
 	}
-	existing := map[string]bool{}
-	for _, cs := range corpus.Cases {
-		existing[cmp.Or(cs.Item, cs.Post)] = true
-	}
 
 	t, idx, err := c.open()
 	if err != nil {
@@ -71,6 +67,13 @@ func cmdHarvest(ctx context.Context, args []string, stdout, stderr io.Writer) er
 		return err
 	}
 	defer ist.Close()
+	// The corpus's cases are labels for its target; another target's decisions aren't labeled by them.
+	existing := map[string]bool{}
+	if corpus.Target == t.Name {
+		for _, cs := range corpus.Cases {
+			existing[cmp.Or(cs.Item, cs.Post)] = true
+		}
+	}
 	cur, err := ist.Current(ctx, t.Name)
 	if err != nil {
 		return err

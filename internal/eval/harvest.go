@@ -33,7 +33,8 @@ type HarvestSource struct {
 	// Issue returns an issue or PR from the index as it was at a time (zero for now), or nil if the index doesn't
 	// have it then.
 	Issue func(number int, at time.Time) *index.Issue
-	// Existing are the item IDs and post URLs the corpus already has cases for. They're left out.
+	// Existing are the item IDs and post URLs the corpus already has cases for. They're left out. Post URLs match
+	// with or without a trailing slash.
 	Existing map[string]bool
 	// Pulled reports whether an item or post is still pulled. A re-pull can remove an item, and a case for it would
 	// error. Nil counts everything as pulled.
@@ -64,8 +65,12 @@ func Harvest(ds []items.Disposition, src HarvestSource) ([]Case, []Skip) {
 	var cases []Case
 	var skips []Skip
 	skip := func(d items.Disposition, why string) { skips = append(skips, Skip{Item: d.Item, Reason: why}) }
+	existing := map[string]bool{}
+	for k := range src.Existing {
+		existing[strings.TrimSuffix(k, "/")] = true
+	}
 	for _, d := range ds {
-		if src.Existing[d.Item] {
+		if existing[strings.TrimSuffix(d.Item, "/")] {
 			skip(d, "already in the corpus")
 			continue
 		}
@@ -116,6 +121,12 @@ func Harvest(ds []items.Disposition, src HarvestSource) ([]Case, []Skip) {
 				continue
 			}
 			state, recorded := createdState(d.Evidence)
+			if state == "partial" && !coveredBefore(d.Evidence, at.Add(-filedLead), src.Issue) {
+				// The evidence was recorded after filing, so its coverage may be the new issues, which the case's
+				// as_of leaves out.
+				skip(d, "partial only by issues filed for it; label by hand")
+				continue
+			}
 			if state == "" {
 				// Filed though Avizor saw it as covered or without code work: label by hand.
 				skip(d, "created with recorded state "+cmp.Or(recorded, "none")+"; label by hand")
@@ -127,7 +138,8 @@ func Harvest(ds []items.Disposition, src HarvestSource) ([]Case, []Skip) {
 			}
 			cases = append(cases, cs)
 		case d.Decision == items.DecisionSkipped && post:
-			cases = append(cases, Case{Post: d.Item, Kind: HarvestPostNoWork, Work: new(false), Note: cmp.Or(d.Reason, note)})
+			cases = append(cases, Case{Post: d.Item, Kind: HarvestPostNoWork, Work: new(false), Note: cmp.Or(d.Reason, note),
+				AsOf: d.DecidedAt.UTC().Format(time.RFC3339)})
 		default:
 			skip(d, "no case kind for an item decided "+d.Decision)
 		}
@@ -167,6 +179,26 @@ func createdState(evidence json.RawMessage) (string, string) {
 		return ev.State, ev.State
 	}
 	return "", ev.State
+}
+
+// coveredBefore reports whether a decision's recorded covering candidates include an issue or PR that existed at
+// cutoff. Code candidates count, since the case searches the checkout as it is now.
+func coveredBefore(evidence json.RawMessage, cutoff time.Time, issue func(int, time.Time) *index.Issue) bool {
+	var ev struct {
+		Covering []struct {
+			Number int    `json:"number"`
+			Path   string `json:"path"`
+		} `json:"covering"`
+	}
+	if json.Unmarshal(evidence, &ev) != nil {
+		return false
+	}
+	for _, c := range ev.Covering {
+		if c.Path != "" || c.Number != 0 && issue(c.Number, cutoff) != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // missingIndex is the skip reason for a decision naming an issue the index doesn't have.
