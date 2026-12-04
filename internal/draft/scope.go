@@ -1306,7 +1306,8 @@ func limitNotes(limits []enrich.Limit) []string {
 }
 
 // enumSupport sets out for a "Support" title when every work entry is a new enum value, the provider uses each one's
-// type in a schema entry, and those entries are in files that register one resource.
+// type in a schema entry, and every file with such a use registers the same one resource and no data source. The
+// title names the arguments validated with the type, or with none, the others that use it.
 func enumSupport(out *scopeChanges, en *enrich.Result, checkout string) {
 	if len(en.Work) == 0 || len(out.targets) > 0 {
 		return
@@ -1316,18 +1317,17 @@ func enumSupport(out *scopeChanges, en *enrich.Result, checkout string) {
 		if w.Kind != enrich.WorkNewEnumValue {
 			return
 		}
-		// The arguments validated with the type, or with none, the others that use it.
 		validated := slices.ContainsFunc(w.EnumUses, func(u enrich.EnumUse) bool { return u.Validated && u.Argument != "" })
 		found := false
 		for _, u := range w.EnumUses {
-			if u.Argument == "" || validated && !u.Validated {
+			if u.Argument == "" {
 				continue
 			}
 			found = true
 			if !slices.Contains(files, u.File) {
 				files = append(files, u.File)
 			}
-			if !slices.Contains(args, u.Argument) {
+			if (!validated || u.Validated) && !slices.Contains(args, u.Argument) {
 				args = append(args, u.Argument)
 			}
 		}
@@ -1336,16 +1336,11 @@ func enumSupport(out *scopeChanges, en *enrich.Result, checkout string) {
 		}
 		values = append(values, w.Values...)
 	}
-	var resources []string
-	for _, t := range resourceNames(checkout, files) {
-		if !t.DataSource {
-			resources = append(resources, t.Name)
-		}
-	}
-	if len(resources) != 1 {
+	types := resourceNames(checkout, files)
+	if len(types) != 1 || types[0].DataSource {
 		return
 	}
-	out.support, out.targets, out.names, out.values = true, resources, args, values
+	out.support, out.targets, out.names, out.values = true, []string{types[0].Name}, args, values
 }
 
 func enumFacts(uses []enrich.EnumUse) string {

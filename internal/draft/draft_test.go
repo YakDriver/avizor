@@ -431,3 +431,37 @@ func TestEnumSupportDraft(t *testing.T) {
 		}
 	}
 }
+
+// TestEnumSupportOwners checks that the Support title is left out when the enum's schema uses span another resource
+// or a data source, even when only one of them validates with the type.
+func TestEnumSupportOwners(t *testing.T) {
+	t.Parallel()
+
+	checkout := t.TempDir()
+	dir := filepath.Join(checkout, "internal", "service", "widget")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for f, ann := range map[string]string{"thing.go": `// @SDKResource("aws_widget_thing", name="Thing")`, "gadget.go": `// @SDKResource("aws_widget_gadget", name="Gadget")`,
+		"thing_data_source.go": `// @SDKDataSource("aws_widget_thing", name="Thing")`} {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte("package widget\n\n"+ann+"\nfunc f() {}\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, other := range map[string]string{"resource": "gadget.go", "data source": "thing_data_source.go"} {
+		en := implemented("widget", enrich.Work{Kind: enrich.WorkNewEnumValue, Subject: "Mode", Values: []string{"FAST"}, EnumSearched: true,
+			EnumUses: []enrich.EnumUse{
+				{File: "internal/service/widget/thing.go", Line: 8, Validated: true, Argument: "mode"},
+				{File: "internal/service/widget/" + other, Line: 9, Argument: "mode"},
+			}})
+		o := opts
+		o.Checkout = checkout
+		d, err := New(item("widget", "Adds fast mode."), en, nil, o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(d.Title, "Support") {
+			t.Errorf("with another %s: title = %q, want the general title", name, d.Title)
+		}
+	}
+}

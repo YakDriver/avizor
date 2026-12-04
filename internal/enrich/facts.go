@@ -455,8 +455,9 @@ func frameworkOf(f *ast.File) string {
 	return ""
 }
 
-// validatedRE matches uses that validate or type values with the SDK enum type.
-var validatedRE = regexp.MustCompile(`\benum\.(?:Validate|FrameworkValidate|Values|EnumValues)\[|\bfwtypes\.(?:StringEnum|StringEnumType|ListOfStringEnum|SetOfStringEnum|ListOfStringEnumType|SetOfStringEnumType)\[`)
+// validatedRE matches uses that validate or type values with the SDK enum type, including validators given the type's
+// values (validation.StringInSlice(awstypes.Mode("").Values(), false)).
+var validatedRE = regexp.MustCompile(`\b[a-zA-Z0-9]*[tT]ypes\.[A-Za-z0-9_]+\(""\)\.Values\(\)|\benum\.(?:Validate|FrameworkValidate|Values|EnumValues)\[|\bfwtypes\.(?:StringEnum|StringEnumType|ListOfStringEnum|SetOfStringEnum|ListOfStringEnumType|SetOfStringEnumType)\[`)
 
 // enumUses records, for each new enum value entry, the lines in the provider package that use the enum's SDK type
 // from module's types package. rg finds candidate lines; each file's syntax tree confirms them, so comments, strings,

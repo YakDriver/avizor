@@ -145,6 +145,7 @@ var _ = output.Mode
 // var _ = enum.Validate[awstypes.Mode]()
 var _ = "awstypes.Mode"
 var _ = enum.Validate[othertypes.Mode]()
+var _ = validation.StringInSlice(awstypes.RoutingStrategy("").Values(), false)
 `
 	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte(src), 0o644); err != nil {
 		t.Fatal(err)
@@ -164,7 +165,7 @@ var _ = enum.Validate[othertypes.Mode]()
 		}
 		return
 	}
-	if v, o := lines(ws[0].EnumUses); !slices.Equal(v, []int{8}) || !slices.Equal(o, []int{10}) {
+	if v, o := lines(ws[0].EnumUses); !slices.Equal(v, []int{8, 15}) || !slices.Equal(o, []int{10}) {
 		t.Errorf("RoutingStrategy validated %v, other %v", v, o)
 	}
 	if v, o := lines(ws[1].EnumUses); !slices.Equal(v, []int{9}) || o != nil {
