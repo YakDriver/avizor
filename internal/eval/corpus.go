@@ -57,6 +57,10 @@ type Case struct {
 	// Blog lists blog post URLs, any of which is a right post for the item: one of them must be in the top 5 blog
 	// posts. A case with Blog measures only blog posts, not reconciliation. Item cases only.
 	Blog []string `hcl:"blog,optional"`
+	// Announcements lists What's New URLs, any of which is a right announcement for the item: one of them must be
+	// matched, as the match or one of its others. A case with Announcements measures only the announcement match.
+	// Item cases only.
+	Announcements []string `hcl:"announcements,optional"`
 	// Same and SamePaths label other candidates that are the same work as the input, such as a second duplicate or the
 	// PR that implemented it. They needn't appear, but a confident category on them is correct.
 	Same      []int    `hcl:"same,optional"`
@@ -159,12 +163,18 @@ func (cs *Case) validate() error {
 	if len(cs.Items) > 0 && cs.Post == "" {
 		return errors.New("items needs a post")
 	}
-	if len(cs.Blog) > 0 {
+	if len(cs.Blog) > 0 && len(cs.Announcements) > 0 {
+		return errors.New("set blog or announcements, not both")
+	}
+	for name, set := range map[string]bool{"blog": len(cs.Blog) > 0, "announcements": len(cs.Announcements) > 0} {
+		if !set {
+			continue
+		}
 		if cs.Item == "" {
-			return errors.New("blog needs an item")
+			return fmt.Errorf("%s needs an item", name)
 		}
 		if len(cs.Expect) > 0 || cs.Unmatched != nil || cs.State != "" || len(cs.Same)+len(cs.SamePaths)+len(cs.Different)+len(cs.DifferentPaths) > 0 {
-			return errors.New("blog cases measure only blog posts: no expect, unmatched, state, same, or different")
+			return fmt.Errorf("%s cases measure only %s: no expect, unmatched, state, same, or different", name, map[string]string{"blog": "blog posts", "announcements": "the announcement match"}[name])
 		}
 		return nil
 	}

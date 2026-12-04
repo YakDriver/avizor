@@ -436,6 +436,85 @@ type fakeBlogs struct {
 
 func (f *fakeBlogs) BlogPosts(context.Context, string) ([]Returned, error) { return f.posts, nil }
 
+// fakeAnnouncements matches fixed announcements for every item but sdk/widget/release-3, which matches none.
+type fakeAnnouncements struct {
+	fakeItems
+	anns []Returned
+}
+
+func (f *fakeAnnouncements) MatchedAnnouncements(_ context.Context, id string) ([]Returned, error) {
+	if id == "sdk/widget/release-3" {
+		return nil, nil
+	}
+	return f.anns, nil
+}
+
+func TestRunAnnouncements(t *testing.T) {
+	t.Parallel()
+
+	path := writeCorpus(t, `
+target = "t"
+
+case "ann-match" {
+  item          = "sdk/widget/release-1"
+  kind          = "ann"
+  announcements = ["https://aws.amazon.com/about-aws/whats-new/2026/11/a/"]
+}
+
+case "ann-also" {
+  item          = "sdk/widget/release-2"
+  kind          = "ann"
+  announcements = ["https://aws.amazon.com/about-aws/whats-new/2026/11/b", "https://aws.amazon.com/about-aws/whats-new/2026/11/z"]
+}
+
+case "ann-other" {
+  item          = "sdk/widget/release-1"
+  kind          = "ann"
+  announcements = ["https://aws.amazon.com/about-aws/whats-new/2026/11/z"]
+}
+
+case "ann-none" {
+  item          = "sdk/widget/release-3"
+  kind          = "ann"
+  announcements = ["https://aws.amazon.com/about-aws/whats-new/2026/11/a"]
+}
+`)
+	c, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	anns := []Returned{{Ref: "https://aws.amazon.com/about-aws/whats-new/2026/11/a", Title: "A"}, {Ref: "https://aws.amazon.com/about-aws/whats-new/2026/11/b/", Title: "B"}}
+	r := &Runner{Base: &reconcile.Reconciler{Store: seed(t), Target: &config.Target{Name: "t", Repo: repo}}, Items: &fakeAnnouncements{anns: anns}}
+	rep, err := r.Run(context.Background(), c, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The match counts at hit@1, another match at hit@3, with or without the trailing slash.
+	if cr := rep.Cases[0]; !cr.Pass || !cr.Hit[1] {
+		t.Errorf("ann-match = %+v", cr)
+	}
+	if cr := rep.Cases[1]; !cr.Pass || cr.Hit[1] || !cr.Hit[3] {
+		t.Errorf("ann-also = %+v", cr)
+	}
+	if cr := rep.Cases[2]; cr.Pass || !slices.Contains(cr.Failures, "matched 2 announcement(s), none expected") {
+		t.Errorf("ann-other = %+v", cr)
+	}
+	if cr := rep.Cases[3]; cr.Pass || !slices.Contains(cr.Failures, "no announcement matched") {
+		t.Errorf("ann-none = %+v", cr)
+	}
+
+	// Announcement cases need an item and measure only the match.
+	for body, want := range map[string]string{
+		`case "a" {` + "\n" + `input = "1"` + "\n" + `kind = "k"` + "\n" + `announcements = ["u"]` + "\n}":                         "announcements needs an item",
+		`case "a" {` + "\n" + `item = "i"` + "\n" + `kind = "k"` + "\n" + `announcements = ["u"]` + "\n" + `state = "gap"` + "\n}": "measure only the announcement match",
+		`case "a" {` + "\n" + `item = "i"` + "\n" + `kind = "k"` + "\n" + `announcements = ["u"]` + "\n" + `blog = ["u"]` + "\n}":  "not both",
+	} {
+		if _, err := Load(writeCorpus(t, `target = "t"`+"\n"+body)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: err = %v, want %q", body, err, want)
+		}
+	}
+}
+
 func TestRunBlog(t *testing.T) {
 	t.Parallel()
 

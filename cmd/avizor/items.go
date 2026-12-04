@@ -443,6 +443,10 @@ func writeEnrichmentText(w io.Writer, e *enrich.Result) error {
 	case m != nil:
 		p("announcement:\t%s (inferred: %s)", m.Announcement.Headline, m.Basis)
 		p("\t%s", m.Announcement.URL)
+		for _, a := range m.Also {
+			p("also announced:\t%s (inferred: %s)", a.Announcement.Headline, a.Basis)
+			p("\t%s", a.Announcement.URL)
+		}
 	case e.AnnouncementsMatched:
 		p("announcement:\tnone clearly matches")
 	}
