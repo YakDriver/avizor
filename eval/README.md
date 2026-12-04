@@ -119,6 +119,11 @@ Labels come from repository history, not from Avizor's output.
 | `post-gap` | 9 | Posts from the same pass with work nothing covered: 8 filed afterward (#51131 to #51143), and the Route 53 Resolver Infoblox preview, deferred because it has no API yet. Reconciled before the first was filed, they should be open and significant. |
 | `post-no-work` | 76 | Posts from the same pass decided as having no Terraform work, with reasons such as SDK tooling, model availability, customer stories, event guides, and roundups. They measure significance precision. |
 | `post-generic-op` | 4 | Posts with no Terraform work that issues and PRs naming an old operation from the excerpt covered, such as `InvokeModel` (#93). Decided as skipped on 2026-11-24, they should be open. |
+| `decision-created` | 136 | Items decided `created` in the queue passes from 2026-11-13 to 2026-12-04, harvested with `avizor harvest`: no confident candidate a minute before the first filed issue, and the queue state recorded with the decision. |
+| `decision-duplicate` | 10 | Items decided `duplicate`: the covering issue or PR, confident, as of the decision. One, ecs 2026-10-19, was decided `created` (#51027), but #50935 and PR #50957 already covered it. |
+| `decision-post-covered` | 85 | Posts decided `duplicate`: covered by the issue or PR, as of the decision. Most were decided because nothing linked the post, so most fail. |
+| `decision-post-gap` | 53 | Posts decided `created`: open and significant a minute before the first filed issue. |
+| `decision-post-no-work` | 535 | Posts decided `skipped`, with the decision's reason. They measure significance precision. |
 | `blog` | 51 | AWS blog posts linked from provider issues created since 2025-11-18, each mapped by hand to the SDK item the issue tracks, plus the three examples from #62. Issues linking a post with no matching item (no API change, such as the 90-minute Lambda timeout, or not provider work, such as retry behavior) are left out. A case passes when any listed post is in the top 5 of `brief`'s blog posts. These measure only blog ranking, not reconciliation. |
 
 Post `items` are the SDK items a post's issues track, for 32 of the 36 posts with work: the items decided with those issues, the releases the issues cite (a `Release YYYY-MM-DD` link, or an aws-sdk-go-v2 commit or tag), or, for 9 posts whose issues cite none, the item found by hand in the release notes. The other 4 have no SDK change yet.
@@ -127,7 +132,7 @@ The gap sample tests the claim behind every gap draft: that nothing covers the i
 
 The covered sample tests the opposite claim: that a `covered` item, which the queue hides, needs nothing more. It's 30 of the 61 covered items that aren't other item cases, in a seeded random order (seed 13). Two items (Network Firewall and DevOps Agent) were first labeled `covered` and relabeled `partial` after the queue flagged them, so those two labels could be biased toward Avizor's output. A third, CloudWatch Omni 2026-09-22, was relabeled `partial` with #86: its `GetSpaceCredentialsForOrganization` is an ephemeral resource that no code or issue covers.
 
-`same` and `different` labels were added by reading each confident candidate. Gap-sample cases were judged against provider `main` at `37436a92a45` (2026-11-12), and covered-sample and `item-partial` cases at `873712b39f8` (2026-11-13).
+`same` and `different` labels were added by reading each confident candidate. In the `decision-*` cases, 17 confident candidates were judged on 2026-12-04: 11 `same` (such as #50901 for the Network Firewall next-generation policy post) and 6 `different` (such as #51143 `aws_sagemaker_cluster` for the cluster extension item). Gap-sample cases were judged against provider `main` at `37436a92a45` (2026-11-12), and covered-sample and `item-partial` cases at `873712b39f8` (2026-11-13).
 
 ## Harvesting decisions
 
@@ -161,6 +166,8 @@ On a copy of the 2026-12-04 state, 976 decisions give 819 cases, and 157 are ski
 | `harvest-post-no-work` | 535 | 535 |
 
 The failing created case is ecs 2026-10-19, which #50957 and #50935 now cover. The 6 failing post-gap cases are AWS News Blog keynote posts and others that aren't significant.
+
+These cases are in the corpus as the `decision-*` kinds, with ecs 2026-10-19 relabeled as a duplicate and the confident candidates judged. A later `avizor harvest` proposes only decisions made since.
 
 ## Metrics
 
@@ -200,6 +207,7 @@ Rows before the resync used an index synced from 2025-01-01 (15,493 issues and P
 | Bot PRs aren't followed ([#39](https://github.com/YakDriver/avizor/issues/39)) | 170 | 76% | 91% | 93% | 95% | 71% | 93% |
 | Followed references are strong only from PRs that close the issue or have their own evidence ([#38](https://github.com/YakDriver/avizor/issues/38)) | 172 | 76% | 91% | 93% | 95% | 71% | 94% |
 | Members documented as not settable are attributes ([#25](https://github.com/YakDriver/avizor/issues/25)), 1 relabeled case | 172 | 76% | 91% | 93% | 95% | 71% | 94% |
+| Add 819 cases harvested from decisions ([#55](https://github.com/YakDriver/avizor/issues/55)) (1,195 cases in all) | 1,049 | 61% | 77% | 79% | 85% | 41% | 94% |
 
 Judging confident candidates changed no reconciliation code: three cases fail because they return different work with a confident category. Checking operation names against the API models removed the 6 wrong labels that came from `StartTime`, and lost nothing. Rows that add cases aren't comparable with the rows above them. On the earlier cases they're unchanged.
 
