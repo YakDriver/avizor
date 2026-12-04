@@ -69,14 +69,53 @@ type Issue struct {
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
 	ClosedAt    *time.Time `json:"closed_at"`
+	// Comments is the number of comments, and Reactions the reaction counts.
+	Comments    int              `json:"comments"`
+	Reactions   *ReactionSummary `json:"reactions"`
 	PullRequest *struct {
 		MergedAt *time.Time `json:"merged_at"`
 	} `json:"pull_request"`
 }
 
-// User is a GitHub account.
+// User is a GitHub account. Type is "User", "Bot", or "Organization".
 type User struct {
 	Login string `json:"login"`
+	Type  string `json:"type,omitempty"`
+}
+
+// Bot reports whether the account is a bot or GitHub App.
+func (u User) Bot() bool {
+	return u.Type == "Bot" || strings.HasSuffix(u.Login, "[bot]")
+}
+
+// ReactionSummary counts an issue's or comment's reactions.
+type ReactionSummary struct {
+	TotalCount int `json:"total_count"`
+}
+
+// Reaction is one reaction on an issue or comment. Content is "+1", "-1", "laugh", "confused", "heart", "hooray",
+// "rocket", or "eyes".
+type Reaction struct {
+	Content   string    `json:"content"`
+	User      User      `json:"user"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// TimelineEvent is an event on an issue's timeline. Comments ("commented") have User, Body, and Reactions; references
+// from other issues and PRs ("cross-referenced") have Actor and Source.
+type TimelineEvent struct {
+	Event     string           `json:"event"`
+	ID        int64            `json:"id"`
+	Actor     *User            `json:"actor"`
+	User      *User            `json:"user"`
+	Body      string           `json:"body"`
+	HTMLURL   string           `json:"html_url"`
+	CreatedAt time.Time        `json:"created_at"`
+	Reactions *ReactionSummary `json:"reactions"`
+	Source    *struct {
+		Type  string `json:"type"`
+		Issue *Issue `json:"issue"`
+	} `json:"source"`
 }
 
 // Label is an issue label.
@@ -146,6 +185,39 @@ func (c *Client) GetIssue(ctx context.Context, repo string, number int) (*Issue,
 		return nil, err
 	}
 	return &is, nil
+}
+
+// Login returns the authenticated user's login.
+func (c *Client) Login(ctx context.Context) (string, error) {
+	var u User
+	if _, err := c.get(ctx, c.BaseURL+"/user", &u); err != nil {
+		return "", err
+	}
+	return u.Login, nil
+}
+
+// IssueReactions returns an issue's reactions.
+func (c *Client) IssueReactions(ctx context.Context, repo string, number int) ([]Reaction, error) {
+	return collect[Reaction](ctx, c, fmt.Sprintf("%s/repos/%s/issues/%d/reactions?per_page=%d", c.BaseURL, repo, number, perPage))
+}
+
+// CommentReactions returns an issue comment's reactions.
+func (c *Client) CommentReactions(ctx context.Context, repo string, id int64) ([]Reaction, error) {
+	return collect[Reaction](ctx, c, fmt.Sprintf("%s/repos/%s/issues/comments/%d/reactions?per_page=%d", c.BaseURL, repo, id, perPage))
+}
+
+// Timeline returns an issue's timeline events, oldest first.
+func (c *Client) Timeline(ctx context.Context, repo string, number int) ([]TimelineEvent, error) {
+	return collect[TimelineEvent](ctx, c, fmt.Sprintf("%s/repos/%s/issues/%d/timeline?per_page=%d", c.BaseURL, repo, number, perPage))
+}
+
+func collect[T any](ctx context.Context, c *Client, u string) ([]T, error) {
+	var out []T
+	err := paginate(ctx, c, u, func(page []T) error {
+		out = append(out, page...)
+		return nil
+	})
+	return out, err
 }
 
 // ListIssues pages through issues and PRs updated at or after since (all if zero), oldest update first, calling fn for

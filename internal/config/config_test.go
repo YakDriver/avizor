@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func writeConfig(t *testing.T, body string) string {
@@ -252,5 +253,44 @@ func TestTargetDraftSettings(t *testing.T) {
 	}
 	if want := filepath.Join(filepath.Dir(p), "templates", "issue.md"); tg.DraftTemplate != want {
 		t.Errorf("draft template = %q, want %q", tg.DraftTemplate, want)
+	}
+}
+
+func TestAging(t *testing.T) {
+	t.Parallel()
+
+	cfg, err := Load(writeConfig(t, `target "t" { repo = "o/r" }`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := cfg.Targets[0].Aging
+	if a.WarnAge != 180*24*time.Hour || a.CloseAge != 270*24*time.Hour || a.MinNoticeAge != 30*24*time.Hour || a.OnInterest != AgingKeep ||
+		len(a.Interest) != 3 || len(a.Reactions) != 6 || a.Authors != nil {
+		t.Errorf("defaults = %+v", a)
+	}
+	cfg, err = Load(writeConfig(t, `target "t" {
+  repo = "o/r"
+  aging {
+    warn        = "90d"
+    close       = "120d"
+    interest    = ["reaction"]
+    reactions   = ["+1"]
+    on_interest = "reset"
+    authors     = ["someone"]
+  }
+}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := cfg.Targets[0].Aging; a.WarnAge != 90*24*time.Hour || a.CloseAge != 120*24*time.Hour || a.OnInterest != AgingReset || a.Authors[0] != "someone" {
+		t.Errorf("set = %+v", a)
+	}
+	for _, body := range []string{`warn = "300d"`, `warn = "6 months"`, `interest = ["star"]`, `reactions = ["thumbsup"]`, `on_interest = "never"`} {
+		if _, err := Load(writeConfig(t, `target "t" {
+  repo = "o/r"
+  aging { `+body+` }
+}`)); err == nil {
+			t.Errorf("%s: no error", body)
+		}
 	}
 }

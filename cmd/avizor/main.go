@@ -44,6 +44,7 @@ Usage:
   avizor decide [flags] <item-id|post-url> <decision> [issue...]
                                              Record a decision: created, duplicate, skipped, deferred, or cleared.
   avizor decisions [flags] [item-id]          List recorded decisions.
+  avizor aging [flags]                        List filed issues with no interest to warn on or close.
   avizor version
 
 Common flags:
@@ -100,6 +101,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return cmdInspect(ctx, args[1:], stdout, stderr)
 	case "brief":
 		return cmdBrief(ctx, args[1:], stdout, stderr)
+	case "aging":
+		return cmdAging(ctx, args[1:], stdout, stderr)
 	case "version":
 		fmt.Fprintln(stdout, "avizor", version)
 		return nil

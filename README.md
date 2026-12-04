@@ -40,6 +40,7 @@ avizor posts --launch --format text               # blog posts that nothing cove
 avizor brief <item-id> --format text              # everything needed to decide an item
 avizor draft <item-id> --format text              # a new issue for a gap
 avizor decide <item-id> created 51234             # record what you did
+avizor aging --format text                        # filed issues with no interest to warn on or close
 ```
 
 Output is JSON by default, for agents. Add `--format text` for people.
@@ -292,6 +293,30 @@ A decision hides the item from the queue. Avizor records who decided (`--by`, de
 - for `skipped` or `deferred`: the evidence changes, for example the SDK version becomes available, a tracker appears, or the announcement match changes.
 
 Otherwise `created` stands. The queue also checks decided items older than `--since`. `avizor decisions --history` lists every decision, including cleared ones.
+
+## Aging
+
+```
+avizor aging --format text
+avizor aging --at 2027-06-01 --all --format text   # preview
+```
+
+Avizor files issues in anticipation of interest, so they start with none. `avizor aging` lists the open issues that `created` decisions name, filed by the configured authors (default: the GitHub token's user), and puts each in a stage:
+
+| Stage | Shown | Meaning |
+|---|---|---|
+| `close` | yes | No interest, older than `close` (270 days), and warned at least `min_notice` (30 days) ago. |
+| `warn` | yes | No interest, older than `warn` (180 days), and not warned. |
+| `warned` | no | Warned, and not yet due to close. |
+| `waiting` | no | No interest, younger than `warn`. |
+| `saved` | no | Has interest. |
+| `skipped` | no | Closed, or filed by someone else. |
+
+Interest is a reaction (any but 👎 and 😕), a comment, or a PR that references the issue. Reactions and comments by the issue's author, bots, and `ignore` logins don't count; PRs count from anyone. A 👍 on the warning counts. The clock starts when the issue is opened, not at its last update, so the warning doesn't restart it. With `on_interest = "reset"`, interest restarts the clock instead of saving the issue. The warning says when the issue will close.
+
+For `warn` and `close`, Avizor prints the comment and the `gh` command; it doesn't run it. The comments carry a hidden marker (`<!-- avizor:aging-warning -->`, `<!-- avizor:aging-close -->`), so Avizor finds a warning whoever posts it. The close is "Closed for lack of interest.", as not planned. Closing doesn't change the item's decision.
+
+Issues the index shows as younger than `warn` aren't read from GitHub. Others take 2 to 4 calls each. On 2026-12-04, 258 issues take 2 seconds. Previewing 2027-06-01 reads 257 in 75 seconds: 185 to warn, 69 saved (41 by reactions, 16 by PRs, 12 by comments), and 4 skipped.
 
 ## Draft
 
