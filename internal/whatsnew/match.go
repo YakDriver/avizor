@@ -138,7 +138,8 @@ func (m *Matcher) vector(ts []string) vector {
 type Match struct {
 	Announcement Announcement `json:"announcement"`
 	// Score is the similarity of the whole release notes, scaled down for announcements posted far from the release.
-	// RunnerUp is the best score of an announcement that didn't match.
+	// RunnerUp is the best such score of an announcement that didn't match. Basis gives the comparison that matched
+	// it, which can be to a sentence.
 	Score    float64 `json:"score"`
 	RunnerUp float64 `json:"runner_up"`
 	// Days is when the announcement was posted, relative to the release.
@@ -168,16 +169,20 @@ func (m *Matcher) Match(text, service string, published time.Time) *Match {
 		svc[w] = true
 	}
 	lists := make([][]scored, len(parts))
-	picked := map[int]bool{}
 	for k, p := range parts {
 		lists[k] = m.score(p, service, published, m.Before, m.After, false)
-		if len(lists[k]) > 0 && lists[k][0].score >= m.LowScore {
-			picked[lists[k][0].i] = true
-		}
 	}
 	whole := map[int]float64{}
 	for _, s := range lists[0] {
 		whole[s.i] = s.score
+	}
+	// picked are the parts' picks. A post another sentence picks is about another feature, so it isn't a runner-up,
+	// even when the whole notes score it too low to match.
+	picked := map[int]bool{}
+	for _, l := range lists {
+		if len(l) > 0 && l[0].score >= m.LowScore {
+			picked[l[0].i] = true
+		}
 	}
 	q := m.vector(slices.Concat(Tokens(text), Tokens(service), Tokens(service)))
 	type found struct {
@@ -214,7 +219,6 @@ func (m *Matcher) Match(text, service string, published time.Time) *Match {
 			tops, next = []scored{top, rest[0]}, at(1)
 		}
 		for _, t := range tops {
-			// A sentence is short, so the service's words weigh more in it: a pick needs the whole notes to agree.
 			if matched[t.i] || k > 0 && whole[t.i] < m.MinScore {
 				continue
 			}
@@ -223,7 +227,7 @@ func (m *Matcher) Match(text, service string, published time.Time) *Match {
 			if k > 0 {
 				basis = fmt.Sprintf("text similarity %.2f to the sentence %q (next best %.2f), posted %+.1f days from the release", t.score, parts[k], next, t.days)
 			}
-			out = append(out, found{Match{Announcement: m.anns[t.i], Score: round(whole[t.i]), RunnerUp: round(next), Days: round(t.days), Basis: basis}, t.i})
+			out = append(out, found{Match{Announcement: m.anns[t.i], Score: round(whole[t.i]), Days: round(t.days), Basis: basis}, t.i})
 		}
 	}
 	if len(out) == 0 {
@@ -233,6 +237,17 @@ func (m *Matcher) Match(text, service string, published time.Time) *Match {
 	slices.SortFunc(out, func(a, b found) int {
 		return cmp.Or(cmp.Compare(whole[b.i], whole[a.i]), m.anns[a.i].PostedAt.Compare(m.anns[b.i].PostedAt), strings.Compare(m.anns[a.i].URL, m.anns[b.i].URL))
 	})
+	// The runner-up is the best whole-notes score of a post that didn't match.
+	var runnerUp float64
+	for _, s := range lists[0] {
+		if !matched[s.i] {
+			runnerUp = s.score
+			break
+		}
+	}
+	for k := range out {
+		out[k].m.RunnerUp = round(runnerUp)
+	}
 	best := out[0].m
 	for _, f := range out[1:] {
 		best.Also = append(best.Also, f.m)

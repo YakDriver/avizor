@@ -238,6 +238,18 @@ func TestMatchSeveral(t *testing.T) {
 	if g := ids(m.Match("App clients store credentials externally. App clients use metadata documents.", "Cognito", rel)); !slices.Equal(g, []string{"creds", "docs"}) {
 		t.Errorf("two sentences matched %v", g)
 	}
+	// The runner-up is the best whole-notes score of a post that didn't match, the same for each match.
+	got := m.Match("App clients store credentials externally. App clients use metadata documents.", "Cognito", rel)
+	if got.RunnerUp == 0 || got.RunnerUp >= got.Also[0].Score || got.Also[0].RunnerUp != got.RunnerUp {
+		t.Errorf("runner-up = %.2f and %.2f, scores %.2f and %.2f", got.RunnerUp, got.Also[0].RunnerUp, got.Score, got.Also[0].Score)
+	}
+	// A post another sentence picks isn't a runner-up even when the whole notes score it too low to match: it's about
+	// another feature. Here both score under MinScore, and the best leads the rest on a low score.
+	high := NewMatcher(two)
+	high.MinScore = 0.9
+	if got := high.Match("App clients store credentials externally. App clients use metadata documents.", "Cognito", rel); got == nil || got.Announcement.ID != "creds" || len(got.Also) != 0 {
+		t.Errorf("low score beside another sentence's pick matched %v", ids(got))
+	}
 	// One sentence with "and": the two posts lead the rest together.
 	if g := ids(m.Match("App clients store credentials externally and use metadata documents", "Cognito", rel)); !slices.Equal(g, []string{"creds", "docs"}) {
 		t.Errorf("one sentence with and matched %v", g)
