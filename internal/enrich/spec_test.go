@@ -447,3 +447,66 @@ func TestEphemeral(t *testing.T) {
 		t.Errorf("FieldText = %q", got)
 	}
 }
+
+// sharedDeleteModel is shaped like Bedrock's retrieval instruction versions (2026-10-19) and Well-Architected's agent
+// profiles (2026-11-16), which are deleted with another noun's delete.
+const sharedDeleteModel = `{
+  "smithy": "2.0",
+  "shapes": {
+    "com.amazonaws.x#Svc": {"type": "service", "traits": {"aws.api#service": {"sdkId": "X"}}},
+    "com.amazonaws.x#CreateInstructionVersion": {"type": "operation", "input": {"target": "com.amazonaws.x#CreateInstructionVersionRequest"}, "output": {"target": "com.amazonaws.x#CreateInstructionVersionResponse"}},
+    "com.amazonaws.x#DeleteInstruction": {"type": "operation", "input": {"target": "com.amazonaws.x#DeleteInstructionRequest"}},
+    "com.amazonaws.x#CreateAgentBasicProfile": {"type": "operation", "input": {"target": "com.amazonaws.x#Empty"}},
+    "com.amazonaws.x#DeleteAgentProfile": {"type": "operation", "input": {"target": "com.amazonaws.x#Empty"}},
+    "com.amazonaws.x#CreateWidgetPart": {"type": "operation", "input": {"target": "com.amazonaws.x#Empty"}},
+    "com.amazonaws.x#DeleteWidget": {"type": "operation", "input": {"target": "com.amazonaws.x#Empty"}},
+    "com.amazonaws.x#CreateWidgetPartRequest": {"type": "structure", "members": {}},
+    "com.amazonaws.x#CreateInstructionVersionRequest": {"type": "structure", "members": {
+      "instructionId": {"target": "smithy.api#String", "traits": {"smithy.api#required": {}}}}},
+    "com.amazonaws.x#CreateInstructionVersionResponse": {"type": "structure", "members": {
+      "version": {"target": "smithy.api#String"}}},
+    "com.amazonaws.x#DeleteInstructionRequest": {"type": "structure", "members": {
+      "instructionId": {"target": "smithy.api#String", "traits": {"smithy.api#required": {}}},
+      "instructionVersion": {"target": "smithy.api#String"}}},
+    "com.amazonaws.x#Empty": {"type": "structure", "members": {}}
+  }
+}`
+
+func TestSharedDelete(t *testing.T) {
+	t.Parallel()
+
+	m, err := smithy.Parse([]byte(sharedDeleteModel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws := work(&smithy.Diff{AddedOperations: []string{"CreateInstructionVersion", "CreateAgentBasicProfile", "CreateWidgetPart"}}, m.Usages())
+	buildSpecs(ws, m, nil)
+	got := map[string]string{}
+	for _, w := range ws {
+		if w.Spec == nil || w.Spec.Delete == nil {
+			continue
+		}
+		d := w.Spec.Delete
+		got[w.Subject] = strings.Join([]string{d.Kind, d.Operation, d.SharedMember, d.SharedNoun, w.Basis}, "|")
+	}
+	for noun, want := range map[string]string{
+		"InstructionVersion": "delete|DeleteInstruction|instructionVersion||new create operation for InstructionVersion, deleted with DeleteInstruction (its input takes instructionVersion)",
+		"AgentBasicProfile":  "delete|DeleteAgentProfile||AgentProfile|new create operation for AgentBasicProfile, deleted with DeleteAgentProfile (its noun is AgentProfile, without Basic)",
+		// DeleteWidget's input doesn't name the part, and Widget keeps only the first word.
+		"WidgetPart": "none||||new create operation for WidgetPart, without a delete",
+	} {
+		if got[noun] != want {
+			t.Errorf("%s: %q, want %q", noun, got[noun], want)
+		}
+	}
+}
+
+func TestCamelWords(t *testing.T) {
+	t.Parallel()
+
+	for in, want := range map[string]string{"DBClusterSnapshot": "DB Cluster Snapshot", "AgentOrganizationalProfile": "Agent Organizational Profile", "S3Bucket": "S3 Bucket", "Widget": "Widget"} {
+		if got := strings.Join(camelWords(in), " "); got != want {
+			t.Errorf("camelWords(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

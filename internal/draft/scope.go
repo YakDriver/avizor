@@ -254,6 +254,10 @@ func resourceNotes(s *enrich.Spec, name string, decide decider) []string {
 		switch {
 		case d.Kind == "none":
 			out = append(out, "No delete operation."+decide(name, "resource without a delete, or none"))
+		case d.Shared && d.SharedMember != "":
+			out = append(out, "Delete is `"+d.Operation+"` with `"+d.SharedMember+"`.")
+		case d.Shared:
+			out = append(out, "Delete is `"+d.Operation+"`, for every kind of `"+d.SharedNoun+"`.")
 		case d.Plural && d.Max > 0:
 			out = append(out, fmt.Sprintf("Delete is `%s`, which takes up to %d IDs in `%s`.", d.Operation, d.Max, d.Member))
 		case d.Plural:

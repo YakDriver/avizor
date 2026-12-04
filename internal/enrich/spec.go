@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/YakDriver/avizor/internal/smithy"
 )
@@ -104,6 +105,14 @@ type SpecDelete struct {
 	Plural    bool   `json:"plural,omitempty"`
 	Member    string `json:"member,omitempty"`
 	Max       int    `json:"max,omitempty"`
+	// Shared is set when Operation is another noun's delete that also deletes this one, and Basis says why: its input
+	// takes this noun (DeleteRetrievalInstruction's retrievalInstructionVersion), or its noun is this one's without
+	// middle words (DeleteAgentProfile for AgentOrganizationalProfile).
+	Shared bool   `json:"shared,omitempty"`
+	Basis  string `json:"basis,omitempty"`
+	// SharedMember is the input member that names this noun, or SharedNoun the broader noun the delete is for.
+	SharedMember string `json:"shared_member,omitempty"`
+	SharedNoun   string `json:"shared_noun,omitempty"`
 }
 
 // SpecUpdate is how the resource is updated: Kind is "none", "put" (the create operation is a Put, which also
@@ -157,6 +166,13 @@ func buildSpecs(ws []Work, m *smithy.Model, d *smithy.Diff) {
 			}
 		}
 	}
+	defer func() {
+		for i := range ws {
+			if d := ws[i].Spec; d != nil && d.Delete != nil && d.Delete.Shared {
+				ws[i].Basis = strings.Replace(ws[i].Basis, ", without a delete", ", deleted with "+d.Delete.Operation+" ("+d.Delete.Basis+")", 1)
+			}
+		}
+	}()
 	for i := range ws {
 		if op := ephemeralOperation(m, ws[i]); op != "" {
 			ws[i].Kind = WorkNewEphemeral
@@ -245,8 +261,17 @@ func buildSpec(m *smithy.Model, w Work, resourceTypes []string) *Spec {
 		}
 		s.Status = status(m, result)
 	}
+	var shared *SpecDelete
+	if create != "" && len(ops.Delete) == 0 {
+		if shared = sharedDelete(m, w.Subject); shared != nil {
+			ops.Delete = []string{shared.Operation}
+		}
+	}
 	if create != "" {
 		s.Delete = deleteShape(m, ops.Delete)
+		if shared != nil {
+			s.Delete.Shared, s.Delete.Basis, s.Delete.SharedMember, s.Delete.SharedNoun = true, shared.Basis, shared.SharedMember, shared.SharedNoun
+		}
 		s.Update = updateShape(m, ops.Update)
 		if putCreates && s.Update.Kind == "none" {
 			s.Update = &SpecUpdate{Kind: "put"}
@@ -638,6 +663,55 @@ func status(m *smithy.Model, result string) *SpecStatus {
 		}
 	}
 	return s
+}
+
+// sharedDelete finds the delete of another noun that deletes noun, for a resource the release gives no delete of its
+// own, and says why: a Delete of a leading part of the noun whose input has a member named for the noun or its rest
+// (DeleteRetrievalInstruction's retrievalInstructionVersion for RetrievalInstructionVersion), or a Delete of the noun
+// without some middle words (DeleteAgentProfile for AgentOrganizationalProfile and AgentBasicProfile). It returns ""
+// when there's none, or when the model has a delete of the noun itself. Its Kind is set by deleteShape.
+func sharedDelete(m *smithy.Model, noun string) *SpecDelete {
+	isOp := func(op string) bool { return m.Shapes[op].Type == smithy.TypeOperation }
+	if isOp("Delete" + noun) {
+		return nil
+	}
+	ws := camelWords(noun)
+	for k := len(ws) - 1; k >= 1; k-- {
+		op := "Delete" + strings.Join(ws[:k], "")
+		if !isOp(op) {
+			continue
+		}
+		in := m.Shapes[m.Shapes[op].Input]
+		for _, name := range sortedNames(in.Members) {
+			if strings.EqualFold(name, noun) || strings.EqualFold(name, strings.Join(ws[k:], "")) {
+				return &SpecDelete{Operation: op, Shared: true, Basis: "its input takes " + name, SharedMember: name}
+			}
+		}
+	}
+	for n := len(ws) - 2; n >= 1; n-- { // drop n middle words, fewest first
+		for i := 1; i+n < len(ws); i++ {
+			other := strings.Join(ws[:i], "") + strings.Join(ws[i+n:], "")
+			if op := "Delete" + other; isOp(op) {
+				return &SpecDelete{Operation: op, Shared: true, Basis: "its noun is " + other + ", without " + strings.Join(ws[i:i+n], ""), SharedNoun: other}
+			}
+		}
+	}
+	return nil
+}
+
+// camelWords splits a PascalCase name into words, keeping acronyms together: DBClusterSnapshot is DB, Cluster, Snapshot.
+func camelWords(s string) []string {
+	rs := []rune(s)
+	var out []string
+	start := 0
+	for i := 1; i < len(rs); i++ {
+		upper := unicode.IsUpper(rs[i])
+		if upper && (!unicode.IsUpper(rs[i-1]) || i+1 < len(rs) && unicode.IsLower(rs[i+1])) {
+			out = append(out, string(rs[start:i]))
+			start = i
+		}
+	}
+	return append(out, string(rs[start:]))
 }
 
 // deleteShape says how a resource is deleted, from its first delete operation.
