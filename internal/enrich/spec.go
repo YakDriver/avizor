@@ -22,6 +22,9 @@ type Spec struct {
 	// ExistingRead is the read operation when the release doesn't add one and the model already has it, named for the
 	// resource's noun: a new create for a resource the service could already read.
 	ExistingRead string `json:"existing_read,omitempty"`
+	// ExistingDelete is the delete operation when the release doesn't add one and the model already has it, named for
+	// the resource's noun or its plural.
+	ExistingDelete string `json:"existing_delete,omitempty"`
 	// Identifier are the read operation's required input members.
 	Identifier []string `json:"identifier,omitempty"`
 	// Arguments are the create operation's input members, or the read operation's for a data source.
@@ -168,7 +171,11 @@ func buildSpecs(ws []Work, m *smithy.Model, d *smithy.Diff) {
 	}
 	defer func() {
 		for i := range ws {
-			if d := ws[i].Spec; d != nil && d.Delete != nil && d.Delete.Shared {
+			switch d := ws[i].Spec; {
+			case d == nil || d.Delete == nil:
+			case d.ExistingDelete != "":
+				ws[i].Basis = strings.Replace(ws[i].Basis, ", without a delete", ", deleted with "+d.ExistingDelete+", which the model already has", 1)
+			case d.Delete.Shared:
 				ws[i].Basis = strings.Replace(ws[i].Basis, ", without a delete", ", deleted with "+d.Delete.Operation+" ("+d.Delete.Basis+")", 1)
 			}
 		}
@@ -263,7 +270,10 @@ func buildSpec(m *smithy.Model, w Work, resourceTypes []string) *Spec {
 	}
 	var shared *SpecDelete
 	if create != "" && len(ops.Delete) == 0 {
-		if shared = sharedDelete(m, w.Subject); shared != nil {
+		if op := existingOp(m, w, "Delete"); op != "" {
+			s.ExistingDelete = op
+			ops.Delete = []string{op}
+		} else if shared = sharedDelete(m, w.Subject); shared != nil {
 			ops.Delete = []string{shared.Operation}
 		}
 	}
@@ -414,22 +424,32 @@ func ephemeralSpec(m *smithy.Model, op string) *Spec {
 	return s
 }
 
-// existingRead returns the model's read of a resource's noun that the release doesn't add: Get or Describe of the
-// noun, then of its plural (DescribePolicies for Policy), or "".
-func existingRead(m *smithy.Model, w Work) string {
-	nouns := []string{w.Subject}
-	if base, ok := strings.CutSuffix(w.Subject, "y"); ok {
-		nouns = append(nouns, base+"ies")
-	}
-	nouns = append(nouns, w.Subject+"s", w.Subject+"es")
-	for _, n := range nouns {
-		for _, v := range []string{"Get", "Describe"} {
+// existingOp returns the model's operation of verb for a resource's noun, then its plural, that the release doesn't
+// add, or "".
+func existingOp(m *smithy.Model, w Work, verbs ...string) string {
+	for _, n := range nounForms(w.Subject) {
+		for _, v := range verbs {
 			if op := v + n; m.Shapes[op].Type == smithy.TypeOperation && !slices.Contains(w.Operations, op) {
 				return op
 			}
 		}
 	}
 	return ""
+}
+
+// nounForms are a noun and its likely plurals: Policy, Policies, Policys, Policyes.
+func nounForms(noun string) []string {
+	out := []string{noun}
+	if base, ok := strings.CutSuffix(noun, "y"); ok {
+		out = append(out, base+"ies")
+	}
+	return append(out, noun+"s", noun+"es")
+}
+
+// existingRead returns the model's read of a resource's noun that the release doesn't add: Get or Describe of the
+// noun, then of its plural (DescribePolicies for Policy), or "".
+func existingRead(m *smithy.Model, w Work) string {
+	return existingOp(m, w, "Get", "Describe")
 }
 
 // roles sorts a group's operations by role. An operation whose noun is the group's subject is singular; a Describe,

@@ -668,6 +668,20 @@ func TestScopeNoRead(t *testing.T) {
 	}
 }
 
+func TestExistingDeleteNote(t *testing.T) {
+	t.Parallel()
+
+	spec := &enrich.Spec{Operations: enrich.SpecOperations{Create: []string{"CreateThing"}, Delete: []string{"DeleteThing"}},
+		ExistingDelete: "DeleteThing", Delete: &enrich.SpecDelete{Kind: "delete", Operation: "DeleteThing"}}
+	d, err := New(item("widget", "Adds things."), implemented("widget", enrich.Work{Kind: enrich.WorkNewResource, Subject: "Thing", Spec: spec}), nil, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "- Delete is `DeleteThing`, which the model already has.\n"; !strings.Contains(d.Body, want) || strings.Contains(d.Body, "No delete operation") {
+		t.Errorf("body:\n%s", d.Body)
+	}
+}
+
 func TestSharedDeleteNote(t *testing.T) {
 	t.Parallel()
 
