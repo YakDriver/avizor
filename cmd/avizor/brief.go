@@ -47,9 +47,11 @@ type Brief struct {
 	Title  string   `json:"title"`
 	Labels []string `json:"labels"`
 	// Service package facts from the target.
-	ServiceMatch enrich.ServiceMatch   `json:"service_match"`
-	Work         []enrich.Work         `json:"work"`
-	Candidates   []reconcile.Candidate `json:"candidates"`
+	ServiceMatch enrich.ServiceMatch `json:"service_match"`
+	Work         []enrich.Work       `json:"work"`
+	// Limits are the hardcoded value validators in the files that use a new enum value's SDK type.
+	Limits     []enrich.Limit        `json:"limits,omitempty"`
+	Candidates []reconcile.Candidate `json:"candidates"`
 	// Announcement is the matcher's pick, if it made one. Announcements are every post within the window, best first.
 	Announcement  *whatsnew.Match     `json:"announcement,omitempty"`
 	Announcements []BriefAnnouncement `json:"announcements"`
@@ -205,7 +207,7 @@ func brief(ctx context.Context, it *awssdk.Item, e *enrich.Enricher, r *reconcil
 	b := Brief{
 		Item: it.ID, Service: q.Service, SDKID: it.Service.SDKID, Release: it.Release, Module: it.Service.ModulePath,
 		Version: it.Service.ModuleVersion, Published: q.Published, Availability: en.Availability, State: q.State, Reason: q.Reason,
-		StateIfAvailable: q.State, Queue: q.State, Title: q.Title, Labels: q.Labels, ServiceMatch: en.Service, Work: en.Work,
+		StateIfAvailable: q.State, Queue: q.State, Title: q.Title, Labels: q.Labels, ServiceMatch: en.Service, Work: en.Work, Limits: en.Limits,
 		Candidates: rec.Candidates, Announcement: en.Announcement, Announcements: []BriefAnnouncement{}, BlogPosts: []enrich.BlogPost{}, entry: q,
 		Warnings: slices.Concat(en.Warnings, rec.Warnings),
 	}
@@ -367,7 +369,7 @@ func writeBriefText(w io.Writer, b Brief) {
 	}
 	if len(b.Work) > 0 {
 		p("\nwork (inferred)")
-		writeWorkText(w, b.Work)
+		writeWorkText(w, b.Work, b.Limits)
 	}
 	for _, warn := range b.Warnings {
 		p("warning: %s", warn)

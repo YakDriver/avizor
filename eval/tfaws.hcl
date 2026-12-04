@@ -1522,6 +1522,15 @@ case "item-nowork-ec2-2026-06-02" {
   unmatched = true
 }
 
+case "item-gap-fsx-2026-11-20" {
+  item  = "aws-sdk-go-v2/fsx/release-2026-11-20"
+  as_of = "2026-11-24T00:00:00Z"
+  code  = true
+  kind  = "item-gap"
+  note  = "ONTAP third generation: deployment_type validates with the SDK type at v1.74.6, and throughput limits stop at 6144 (#51586, #51398)"
+  unmatched = true
+}
+
 case "item-gap-docdb-2026-09-21" {
   item  = "aws-sdk-go-v2/docdb/release-2026-09-21"
   as_of = "2026-11-12T21:00:00Z"

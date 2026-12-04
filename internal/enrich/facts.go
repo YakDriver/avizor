@@ -48,6 +48,8 @@ type EnumUse struct {
 	Line      int    `json:"line"`
 	Validated bool   `json:"validated,omitempty"`
 	Code      string `json:"code"`
+	// Argument is the Terraform name of the schema entry the use is in, or "".
+	Argument string `json:"argument,omitempty"`
 }
 
 // schemaPlaces finds the parent block of each new nested argument and attribute in the files that call its

@@ -111,7 +111,7 @@ Labels come from repository history, not from Avizor's output.
 | `item-tracked` | 38 | Pulled SDK items whose release commit a tracker or PR with the item's service label cites, 30 minutes after the later of the release and the last such tracker. That's every such item from 2025-12-01 to 2026-11-11 except one only its bump PR cites. Avizor matches on the same commit, so these mostly measure precision on the other candidates, not retrieval. |
 | `item-new` | 34 | The same items a minute before their first tracker was filed, when that was after the release. Nothing should be confident. |
 | `item-no-work` | 19 | Items that need no provider work: one cited only by its bump PR, and 18 from the gap sample. |
-| `item-gap` | 8 | Gap-sample items that need provider work nothing covers yet. |
+| `item-gap` | 9 | Gap-sample items that need provider work nothing covers yet, and fsx 2026-11-20 (#105), whose third-generation values the provider rejected until the SDK bump. |
 | `item-covered` | 4 | Gap-sample items that existing code, an issue, or a PR covers, though no tracker cites the release commit. |
 | `item-covered-sample` | 30 | The covered sample: random `covered` items, each hand-checked for its queue state (`covered` or `partial`) and with every confident candidate judged. |
 | `item-partial` | 16 | Covered items the first `partial` run flagged, outside the sample, hand-checked: `partial` when some work has no code or issue, `covered` when the launch's tracker covers it. One more is from #80: bedrockagentcorecontrol 2026-11-10 before #51142, when only a gateway request named `resourceConfigurations`, as out of scope. |

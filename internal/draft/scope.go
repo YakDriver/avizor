@@ -358,6 +358,10 @@ type scopeChanges struct {
 	leftOut []Inferred
 	// typeNotes are notes for the new resources and data sources, by name.
 	typeNotes map[string][]string
+	// support is set when the only work is new enum values whose uses are in one resource: targets is that resource,
+	// names the arguments that use them, and values the new values, for a "Support" title.
+	support bool
+	values  []string
 }
 
 // changes renders new arguments, attributes, enum values, and other work on existing resources, with notes.
@@ -562,6 +566,9 @@ func changes(in scopeInput, decide decider) scopeChanges {
 			if w.EnumSearched {
 				line += " " + enumFacts(w.EnumUses)
 			}
+			if w.EnumAccepted == enrich.EnumAcceptedAfterBump && en.Availability != nil {
+				line += fmt.Sprintf(" It rejects the new %s until the provider requires %s.", values, en.Availability.ItemVersion)
+			}
 			out.lines = append(out.lines, line)
 		case enrich.WorkNewOperation:
 			ops := "operation"
@@ -577,6 +584,8 @@ func changes(in scopeInput, decide decider) scopeChanges {
 			out.lines = append(out.lines, "- `"+w.Subject+"`: "+w.Basis+".")
 		}
 	}
+	out.notes = append(out.notes, limitNotes(en.Limits)...)
+	enumSupport(&out, en, in.checkout)
 	if len(out.names) == 0 {
 		out.names = attrNames
 	}
@@ -1277,6 +1286,66 @@ func opNoun(op string) string {
 		}
 	}
 	return op
+}
+
+// limitNotes lists the hardcoded value validators in the files that use the new enum values' types, one note per file.
+func limitNotes(limits []enrich.Limit) []string {
+	var out, parts []string
+	for i, l := range limits {
+		part := "`" + l.Code + "`"
+		if l.Argument != "" {
+			part = "`" + l.Argument + "` (" + part + ")"
+		}
+		parts = append(parts, part)
+		if i == len(limits)-1 || limits[i+1].File != l.File {
+			out = append(out, fmt.Sprintf("Hardcoded limits in `%s`, which the launch may raise: %s.", l.File, strings.Join(parts, ", ")))
+			parts = nil
+		}
+	}
+	return out
+}
+
+// enumSupport sets out for a "Support" title when every work entry is a new enum value, the provider uses each one's
+// type in a schema entry, and those entries are in files that register one resource.
+func enumSupport(out *scopeChanges, en *enrich.Result, checkout string) {
+	if len(en.Work) == 0 || len(out.targets) > 0 {
+		return
+	}
+	var files, args, values []string
+	for _, w := range en.Work {
+		if w.Kind != enrich.WorkNewEnumValue {
+			return
+		}
+		// The arguments validated with the type, or with none, the others that use it.
+		validated := slices.ContainsFunc(w.EnumUses, func(u enrich.EnumUse) bool { return u.Validated && u.Argument != "" })
+		found := false
+		for _, u := range w.EnumUses {
+			if u.Argument == "" || validated && !u.Validated {
+				continue
+			}
+			found = true
+			if !slices.Contains(files, u.File) {
+				files = append(files, u.File)
+			}
+			if !slices.Contains(args, u.Argument) {
+				args = append(args, u.Argument)
+			}
+		}
+		if !found {
+			return
+		}
+		values = append(values, w.Values...)
+	}
+	var resources []string
+	for _, t := range resourceNames(checkout, files) {
+		if !t.DataSource {
+			resources = append(resources, t.Name)
+		}
+	}
+	if len(resources) != 1 {
+		return
+	}
+	out.support, out.targets, out.names, out.values = true, resources, args, values
 }
 
 func enumFacts(uses []enrich.EnumUse) string {
