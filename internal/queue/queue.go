@@ -374,9 +374,9 @@ func outOfScope(p string) bool {
 // deleteVerbs start operations that end a resource's life.
 var deleteVerbs = []string{"Delete", "Cancel", "Deregister", "Disassociate", "Disable", "Detach", "Remove"}
 
-// sharedDelete reports whether a resource is deleted with another noun's delete.
+// sharedDelete reports whether a resource is deleted with another noun's delete, or one the model already has.
 func sharedDelete(w enrich.Work) bool {
-	return w.Spec != nil && w.Spec.Delete != nil && w.Spec.Delete.Shared
+	return w.Spec != nil && (w.Spec.ExistingDelete != "" || w.Spec.Delete != nil && w.Spec.Delete.Shared)
 }
 
 func deletes(op string) bool {

@@ -238,6 +238,9 @@ func resourceNotes(s *enrich.Spec, name string, decide decider) []string {
 	if s.ExistingRead != "" {
 		out = append(out, "Read is `"+s.ExistingRead+"`, which the model already has.")
 	}
+	if s.ExistingDelete != "" {
+		out = append(out, "Delete is `"+s.ExistingDelete+"`, which the model already has.")
+	}
 	if u := s.Update; u != nil {
 		switch {
 		case u.Kind == "none":

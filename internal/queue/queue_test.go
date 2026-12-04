@@ -179,9 +179,11 @@ func TestUncoveredSharedDelete(t *testing.T) {
 		Spec: &enrich.Spec{Delete: &enrich.SpecDelete{Kind: "delete", Operation: "DeleteGadget", Shared: true}}}
 	none := enrich.Work{Kind: enrich.WorkNewResource, Subject: "Report", Operations: []string{"CreateReport"},
 		Spec: &enrich.Spec{Delete: &enrich.SpecDelete{Kind: "none"}}}
-	en := &enrich.Result{Service: impl, CodeSearched: true, Work: []enrich.Work{shared, none}}
+	existing := enrich.Work{Kind: enrich.WorkNewResource, Subject: "Doohickey", Operations: []string{"CreateDoohickey"},
+		Spec: &enrich.Spec{ExistingDelete: "DeleteDoohickey", Delete: &enrich.SpecDelete{Kind: "delete", Operation: "DeleteDoohickey"}}}
+	en := &enrich.Result{Service: impl, CodeSearched: true, Work: []enrich.Work{shared, none, existing}}
 	rec := &reconcile.Result{Candidates: []reconcile.Candidate{{Category: reconcile.CategoryTracked, Number: 7, Title: "r/aws_widget_thing: Add size"}}}
-	if _, labels := Uncovered(&awssdk.Item{ID: "sdk/widget/release-1"}, en, rec, nil); !slices.Equal(labels, []string{"resource GadgetVersion"}) {
+	if _, labels := Uncovered(&awssdk.Item{ID: "sdk/widget/release-1"}, en, rec, nil); !slices.Equal(labels, []string{"resource GadgetVersion", "resource Doohickey"}) {
 		t.Errorf("labels = %v", labels)
 	}
 }
