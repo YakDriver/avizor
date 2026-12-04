@@ -377,6 +377,10 @@ func one(ctx context.Context, src Source, n int, opts Options) (Result, error) {
 	}
 	base := Result{Number: n, Title: f.Title, URL: f.URL, Author: f.Author, Created: f.CreatedAt, Since: f.CreatedAt, Fetched: true}
 	switch {
+	case f.Number != n || f.URL != "" && !strings.HasPrefix(strings.ToLower(f.URL), strings.ToLower("https://github.com/"+opts.Repo+"/issues/")):
+		// GitHub follows a transferred issue to its new repository and number, which commands for this repository
+		// would get wrong.
+		return skip(base, "transferred to "+cmp.Or(f.URL, fmt.Sprintf("#%d", f.Number))), nil
 	case f.PR:
 		return skip(base, "a pull request"), nil
 	case f.State != "open":

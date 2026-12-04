@@ -197,9 +197,11 @@ func TestRun(t *testing.T) {
 
 	author := github.User{Login: "YakDriver"}
 	src := &fakeSource{issues: map[int]*github.Issue{
-		3: {Number: 3, State: "open", User: author, CreatedAt: created},
-		4: {Number: 4, State: "closed", User: author, CreatedAt: created},
-		6: {Number: 6, State: "open", User: github.User{Login: "someone"}, CreatedAt: created},
+		3:  {Number: 3, State: "open", User: author, CreatedAt: created},
+		4:  {Number: 4, State: "closed", User: author, CreatedAt: created},
+		6:  {Number: 6, State: "open", User: github.User{Login: "someone"}, CreatedAt: created},
+		10: {Number: 19, State: "open", User: author, CreatedAt: created, HTMLURL: "https://github.com/o/other/issues/19"},
+		11: {Number: 11, State: "open", User: author, CreatedAt: created, HTMLURL: "https://github.com/o/other/issues/11"},
 		8: {Number: 8, State: "open", User: author, CreatedAt: created, PullRequest: &struct {
 			MergedAt *time.Time `json:"merged_at"`
 		}{}},
@@ -213,7 +215,7 @@ func TestRun(t *testing.T) {
 		}
 		return nil, nil
 	}
-	got, err := Run(context.Background(), src, map[int][]string{3: {"a"}, 4: {"b"}, 5: {"c"}, 6: {"d"}, 7: {"e"}, 8: {"f"}},
+	got, err := Run(context.Background(), src, map[int][]string{3: {"a"}, 4: {"b"}, 5: {"c"}, 6: {"d"}, 7: {"e"}, 8: {"f"}, 10: {"g"}, 11: {"h"}},
 		Options{Aging: agingConfig(config.AgingKeep), Repo: "o/r", Authors: []string{"YakDriver"}, Now: at(260), Jobs: 3, Index: index})
 	if err != nil {
 		t.Fatal(err)
@@ -222,7 +224,7 @@ func TestRun(t *testing.T) {
 	for _, r := range got {
 		stages = append(stages, r.Stage+" "+r.Items[0])
 	}
-	if want := "warn a, skipped b, waiting c, skipped d, skipped e, skipped f"; strings.Join(stages, ", ") != want {
+	if want := "warn a, skipped b, waiting c, skipped d, skipped e, skipped f, skipped g, skipped h"; strings.Join(stages, ", ") != want {
 		t.Errorf("stages %q, want %q", stages, want)
 	}
 	if got[2].Fetched || got[4].Fetched {
