@@ -35,6 +35,27 @@ target "tfaws" {
     # references, without storing comment text. "none" skips comments.
     comments = "urls-and-identifiers"
   }
+
+  # `avizor aging` lists the issues `created` decisions filed that drew no interest: warn at `warn`, close as not
+  # planned at `close`, at least `min_notice` after the warning.
+  aging {
+    # warn       = "180d"
+    # close      = "270d"
+    # min_notice = "30d"
+
+    # What counts as interest, by anyone but the issue's author, bots, and `ignore`: "reaction", "comment", and "pr".
+    # interest  = ["reaction", "comment", "pr"]
+    # reactions = ["+1", "heart", "hooray", "rocket", "eyes", "laugh"]
+
+    # "keep": any interest saves the issue. "reset": the clock restarts at the last interest.
+    # on_interest = "keep"
+
+    # Logins whose issues age. Empty means the GitHub token's user.
+    # authors = ["YakDriver"]
+
+    # Logins whose reactions and comments don't count, such as maintainers who triage. Their PRs still count.
+    # ignore = []
+  }
 }
 
 # Optional: where indexes, items, and source clones live. Defaults to $XDG_DATA_HOME/avizor (usually

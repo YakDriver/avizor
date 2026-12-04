@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -226,6 +227,99 @@ type Target struct {
 	DraftTemplate string `hcl:"draft_template,optional"`
 
 	Index *Index `hcl:"index,block"`
+	Aging *Aging `hcl:"aging,block"`
+}
+
+// Aging controls `avizor aging`: when the issues Avizor's decisions filed, with no interest, get a warning and close.
+type Aging struct {
+	// Warn and Close are ages ("180d"); MinNotice is the least time between the warning and the close.
+	Warn      string `hcl:"warn,optional"`
+	Close     string `hcl:"close,optional"`
+	MinNotice string `hcl:"min_notice,optional"`
+	// Interest is what counts as interest: "reaction", "comment", and "pr". Reactions are the reaction types that count.
+	Interest  []string `hcl:"interest,optional"`
+	Reactions []string `hcl:"reactions,optional"`
+	// OnInterest is "keep" (interest saves the issue) or "reset" (the clock restarts at the last interest).
+	OnInterest string `hcl:"on_interest,optional"`
+	// Authors are the GitHub logins whose issues age. Empty means the token's user.
+	Authors []string `hcl:"authors,optional"`
+	// Ignore are logins whose reactions and comments don't count as interest, such as maintainers who triage. Their
+	// PRs still count.
+	Ignore []string `hcl:"ignore,optional"`
+
+	// WarnAge, CloseAge, and MinNoticeAge are the parsed ages. Untagged, so HCL ignores them.
+	WarnAge, CloseAge, MinNoticeAge time.Duration
+}
+
+// Aging defaults.
+var (
+	DefaultAgingInterest  = []string{"reaction", "comment", "pr"}
+	DefaultAgingReactions = []string{"+1", "heart", "hooray", "rocket", "eyes", "laugh"}
+)
+
+// Aging modes.
+const (
+	AgingKeep  = "keep"
+	AgingReset = "reset"
+)
+
+var reactionTypes = []string{"+1", "-1", "laugh", "confused", "heart", "hooray", "rocket", "eyes"}
+
+// ParseAge parses an age such as 180d or 12h.
+func ParseAge(s string) (time.Duration, error) {
+	m := ageRE.FindStringSubmatch(s)
+	if m == nil {
+		return 0, fmt.Errorf("invalid age %q: use days or hours, as 180d or 12h", s)
+	}
+	n, _ := strconv.Atoi(m[1])
+	if m[2] == "d" {
+		return time.Duration(n) * 24 * time.Hour, nil
+	}
+	return time.Duration(n) * time.Hour, nil
+}
+
+// setDefaults fills in and checks an aging block.
+func (a *Aging) setDefaults() error {
+	var err error
+	for _, f := range []struct {
+		s   *string
+		def string
+		d   *time.Duration
+	}{{&a.Warn, "180d", &a.WarnAge}, {&a.Close, "270d", &a.CloseAge}, {&a.MinNotice, "30d", &a.MinNoticeAge}} {
+		if *f.s == "" {
+			*f.s = f.def
+		}
+		if *f.d, err = ParseAge(*f.s); err != nil {
+			return fmt.Errorf("aging: %w", err)
+		}
+	}
+	if a.CloseAge <= a.WarnAge {
+		return fmt.Errorf("aging: close (%s) must be later than warn (%s)", a.Close, a.Warn)
+	}
+	if a.Interest == nil {
+		a.Interest = DefaultAgingInterest
+	}
+	for _, k := range a.Interest {
+		if !slices.Contains(DefaultAgingInterest, k) {
+			return fmt.Errorf("aging: interest must be among %s, got %q", strings.Join(DefaultAgingInterest, ", "), k)
+		}
+	}
+	if a.Reactions == nil {
+		a.Reactions = DefaultAgingReactions
+	}
+	for _, r := range a.Reactions {
+		if !slices.Contains(reactionTypes, r) {
+			return fmt.Errorf("aging: reactions must be among %s, got %q", strings.Join(reactionTypes, ", "), r)
+		}
+	}
+	switch a.OnInterest {
+	case "":
+		a.OnInterest = AgingKeep
+	case AgingKeep, AgingReset:
+	default:
+		return fmt.Errorf("aging: on_interest must be %q or %q, got %q", AgingKeep, AgingReset, a.OnInterest)
+	}
+	return nil
 }
 
 // OperationsNone turns off checking operation names against API models.
@@ -281,6 +375,12 @@ func Load(path string) (*Config, error) {
 		}
 		if t.Index == nil {
 			t.Index = &Index{}
+		}
+		if t.Aging == nil {
+			t.Aging = &Aging{}
+		}
+		if err := t.Aging.setDefaults(); err != nil {
+			return nil, fmt.Errorf("target %q: %w", t.Name, err)
 		}
 		switch t.Index.Comments {
 		case "":

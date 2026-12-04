@@ -89,3 +89,43 @@ func TestRateLimitWait(t *testing.T) {
 		t.Error("plain 403 treated as a rate limit")
 	}
 }
+
+func TestTimelineAndReactions(t *testing.T) {
+	t.Parallel()
+
+	var srvURL string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/repos/o/r/issues/7/timeline" && r.URL.Query().Get("page") == "":
+			w.Header().Set("Link", fmt.Sprintf(`<%s/repos/o/r/issues/7/timeline?page=2>; rel="next"`, srvURL))
+			fmt.Fprint(w, `[{"event":"commented","id":5,"user":{"login":"github-actions[bot]","type":"Bot"},"body":"note","reactions":{"total_count":0}}]`)
+		case r.URL.Path == "/repos/o/r/issues/7/timeline":
+			fmt.Fprint(w, `[{"event":"cross-referenced","actor":{"login":"a"},"source":{"type":"issue","issue":{"number":9,"user":{"login":"a"},"pull_request":{}}}}]`)
+		case r.URL.Path == "/repos/o/r/issues/7/reactions":
+			fmt.Fprint(w, `[{"content":"+1","user":{"login":"fan","type":"User"},"created_at":"2026-01-02T00:00:00Z"}]`)
+		case r.URL.Path == "/user":
+			fmt.Fprint(w, `{"login":"YakDriver"}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	srvURL = srv.URL
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client()}
+	ctx := context.Background()
+
+	evs, err := c.Timeline(ctx, "o/r", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(evs) != 2 || !evs[0].User.Bot() || evs[1].Source.Issue.PullRequest == nil || evs[1].Source.Issue.Number != 9 {
+		t.Errorf("timeline = %+v", evs)
+	}
+	rs, err := c.IssueReactions(ctx, "o/r", 7)
+	if err != nil || len(rs) != 1 || rs[0].Content != "+1" || rs[0].User.Bot() {
+		t.Errorf("reactions = %+v, %v", rs, err)
+	}
+	if login, err := c.Login(ctx); err != nil || login != "YakDriver" {
+		t.Errorf("login = %q, %v", login, err)
+	}
+}
