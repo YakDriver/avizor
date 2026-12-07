@@ -332,6 +332,22 @@ func (e *evalItems) PostState(ctx context.Context, url string, res *reconcile.Re
 	return eval.PostState{State: pe.State, Numbers: pe.Numbers, Significant: pe.Significant, Signals: pe.Signals, Items: ids}, nil
 }
 
+// MatchedAnnouncements returns the announcements matched to an item, the match first.
+func (e *evalItems) MatchedAnnouncements(ctx context.Context, id string) ([]eval.Returned, error) {
+	_, en, err := e.enrich(ctx, id, false)
+	if err != nil {
+		return nil, err
+	}
+	if !en.AnnouncementsMatched {
+		return nil, errors.New("no announcements loaded; run `avizor pull aws-whats-new`")
+	}
+	out := []eval.Returned{}
+	for i, a := range en.Announcement.All() {
+		out = append(out, eval.Returned{Rank: i + 1, Ref: a.Announcement.URL, Title: a.Announcement.Headline})
+	}
+	return out, nil
+}
+
 // BlogPosts ranks the blog posts near an item's release, as brief does.
 func (e *evalItems) BlogPosts(ctx context.Context, id string) ([]eval.Returned, error) {
 	it, en, err := e.enrich(ctx, id, false)

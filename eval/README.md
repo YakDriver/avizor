@@ -124,6 +124,7 @@ Labels come from repository history, not from Avizor's output.
 | `decision-post-covered` | 85 | Posts decided `duplicate`: covered by the issue or PR, as of the decision. Most were decided because nothing linked the post, so most fail. |
 | `decision-post-gap` | 53 | Posts decided `created`: open and significant a minute before the first filed issue. |
 | `decision-post-no-work` | 535 | Posts decided `skipped`, with the decision's reason. They measure significance precision. |
+| `item-announcement` | 117 | Items decided `created` or `duplicate` from 2026-11-13 to 2026-12-04 whose issues link a What's New post that was pulled and posted from 3 days before the release to 7 days after (#27). 14 more are left out: 10 link a post outside the window, usually an earlier launch for context, 1 a post that wasn't pulled, and 3 aren't pulled. A case passes when a linked post is matched, as the match or one of its others; hit@1 is the match. Three matches the issues don't link, but that announce another feature of the notes (RDS for Oracle's primary endpoint, AgentCore payments, and VPC SSE connect), were added after reading them. These measure only the announcement match. |
 | `blog` | 51 | AWS blog posts linked from provider issues created since 2025-11-18, each mapped by hand to the SDK item the issue tracks, plus the three examples from #62. Issues linking a post with no matching item (no API change, such as the 90-minute Lambda timeout, or not provider work, such as retry behavior) are left out. A case passes when any listed post is in the top 5 of `brief`'s blog posts. These measure only blog ranking, not reconciliation. |
 
 Post `items` are the SDK items a post's issues track, for 32 of the 36 posts with work: the items decided with those issues, the releases the issues cite (a `Release YYYY-MM-DD` link, or an aws-sdk-go-v2 commit or tag), or, for 9 posts whose issues cite none, the item found by hand in the release notes. The other 4 have no SDK change yet.
@@ -208,6 +209,8 @@ Rows before the resync used an index synced from 2025-01-01 (15,493 issues and P
 | Followed references are strong only from PRs that close the issue or have their own evidence ([#38](https://github.com/YakDriver/avizor/issues/38)) | 172 | 76% | 91% | 93% | 95% | 71% | 94% |
 | Members documented as not settable are attributes ([#25](https://github.com/YakDriver/avizor/issues/25)), 1 relabeled case | 172 | 76% | 91% | 93% | 95% | 71% | 94% |
 | Add 819 cases harvested from decisions ([#55](https://github.com/YakDriver/avizor/issues/55)) (1,195 cases in all) | 1,049 | 61% | 77% | 79% | 85% | 41% | 94% |
+| Add 117 item announcement cases (1,312 cases in all) | 1,128 | 63% | 74% | 76% | 76% | 41% | 94% |
+| Match announcements by sentence, in pairs, and on low scores with a wide lead ([#27](https://github.com/YakDriver/avizor/issues/27)) | 1,144 | 67% | 78% | 80% | 81% | 41% | 94% |
 
 Judging confident candidates changed no reconciliation code: three cases fail because they return different work with a confident category. Checking operation names against the API models removed the 6 wrong labels that came from `StartTime`, and lost nothing. Rows that add cases aren't comparable with the rows above them. On the earlier cases they're unchanged.
 

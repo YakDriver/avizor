@@ -66,7 +66,8 @@ type Brief struct {
 	entry queue.Entry
 }
 
-// BriefAnnouncement is a post near the release, scored against the item. Matched marks the matcher's pick.
+// BriefAnnouncement is a post near the release, scored against the item. Matched marks the matcher's picks: the match
+// and its others.
 // MentionsService is set when the post's text has every word of the service's name.
 type BriefAnnouncement struct {
 	Headline        string  `json:"headline"`
@@ -229,7 +230,7 @@ func brief(ctx context.Context, it *awssdk.Item, e *enrich.Enricher, r *reconcil
 		for _, a := range e.Announcements.Rank(text, service, it.Release.PublishedAt, briefWindow, briefWindow, maxAnns) {
 			ba := BriefAnnouncement{Headline: a.Announcement.Headline, URL: a.Announcement.URL,
 				Posted: a.Announcement.PostedAt.Format(time.DateOnly), Days: a.Days, Score: a.Score,
-				Matched:         en.Announcement != nil && en.Announcement.Announcement.URL == a.Announcement.URL,
+				Matched:         slices.ContainsFunc(en.Announcement.All(), func(m whatsnew.Match) bool { return m.Announcement.URL == a.Announcement.URL }),
 				MentionsService: mentions(a.Announcement, svcWords), RegionExpansion: a.RegionExpansion}
 			b.Announcements = append(b.Announcements, ba)
 		}
