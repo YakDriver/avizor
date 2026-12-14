@@ -3,7 +3,7 @@
 
 {{end}}{{if .Announcement}}- [{{.Announcement.Headline}}]({{.Announcement.URL}})
 {{end}}{{range .BlogPosts}}- [{{.Title}}]({{.URL}})
-{{end}}{{if or .Announcement .BlogPosts}}- {{end}}Requires {{if .Module}}`{{.Module}}` {{.Version}} ([{{.Release}}]({{.ReleaseURL}})){{else}}AWS SDK for Go v2 [{{.Release}}]({{.ReleaseURL}}){{end}}{{if .BumpPRURL}}, which the provider has{{end}}.
+{{end}}{{if or .Announcement .BlogPosts}}- {{end}}Requires {{if .Module}}`{{.Module}}` {{.Version}} ([{{.Release}}]({{.ReleaseURL}})){{else}}AWS SDK for Go v2 [{{.Release}}]({{.ReleaseURL}}){{end}}.
 {{if or .Resources .Changes .ChangeNotes}}
 ## Scope
 {{range .Resources}}

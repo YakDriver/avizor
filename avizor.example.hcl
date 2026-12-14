@@ -25,9 +25,9 @@ target "tfaws" {
   # type_prefix = "aws_"
 
   # Go text/template file for `avizor draft` issue bodies, relative to this file. The default follows the provider's
-  # tracking issues: quoted release notes and the required SDK release with its bump PR. The template sees
+  # tracking issues: quoted release notes and the SDK release the change needs. The template sees
   # draft.Data: .Notes (full release notes), .Headline (the title's headline), .Announcement (set by --announcement),
-  # .Release, .ReleaseURL, .BumpPRURL, .Service, .Work, and .Item.
+  # .Release, .ReleaseURL, .Service, .Work, and .Item.
   # draft_template = "templates/issue.md.tmpl"
 
   index {

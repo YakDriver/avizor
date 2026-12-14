@@ -79,10 +79,7 @@ type Data struct {
 	// release.
 	Module  string
 	Version string
-	// BumpPRURL is the target PR that brought the SDK version in, if it's merged. The default template says only that
-	// the provider has the version.
-	BumpPRURL string
-	Service   enrich.ServiceMatch
+	Service enrich.ServiceMatch
 	// Work is the work the draft covers: for a partial item, only the uncovered work.
 	Work []enrich.Work
 	// Resources are the new resources and data sources, rendered from their specs.
@@ -202,13 +199,8 @@ func New(it *awssdk.Item, en *enrich.Result, rec *reconcile.Result, opts Options
 		d.Warnings = append(d.Warnings, "--announcement: no announcement matched, so the body has the release notes instead")
 	}
 
-	if av := en.Availability; av != nil {
-		switch {
-		case av.Status == enrich.Available && av.Bump != nil && av.Bump.PR != 0:
-			data.BumpPRURL = fmt.Sprintf("https://github.com/%s/pull/%d", opts.Repo, av.Bump.PR)
-		case av.Status == enrich.Pending:
-			d.Warnings = append(d.Warnings, fmt.Sprintf("%s requires %s %s, before the item's %s; the change isn't available yet", opts.Repo, av.ModulePath, av.ProviderVersion, av.ItemVersion))
-		}
+	if av := en.Availability; av != nil && av.Status == enrich.Pending {
+		d.Warnings = append(d.Warnings, fmt.Sprintf("%s requires %s %s, before the item's %s; the change isn't available yet", opts.Repo, av.ModulePath, av.ProviderVersion, av.ItemVersion))
 	}
 
 	en = listOnlyLeftOut(en, infer)
