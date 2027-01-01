@@ -3,7 +3,7 @@ module github.com/YakDriver/avizor
 go 1.27.3
 
 require (
-	github.com/hashicorp/hcl/v2 v2.25.0
+	github.com/hashicorp/hcl/v2 v2.26.0
 	modernc.org/sqlite v1.63.0
 )
 
